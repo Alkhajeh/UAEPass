@@ -87,6 +87,8 @@ document.getElementById('${qualifiedForm}').addEventListener('formdata', ({ form
   </div>
 </form>`, job.appOrigin, 'standard', { language: copy.language, script });
       response.headers.set('Content-Type', 'text/html;charset=UTF-8');
+      // Staging omits CSP here so the finish callback can redirect to the frontend's origin.
+      response.headers.delete('Content-Security-Policy');
       return response;
     }
     const phone = simulatedPhone(copy.request, job.filename, 'sign', {
