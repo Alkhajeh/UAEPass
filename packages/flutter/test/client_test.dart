@@ -856,10 +856,16 @@ void main() {
           ),
     );
     expect(appWork.isCompleted, isFalse);
-    expect(isEnabled(), isTrue);
+    expect(isEnabled(), isFalse);
+    final viewCount = webViews.controllers.length;
+    await tester.tap(button);
+    await tester.pump();
+    expect(webViews.controllers, hasLength(viewCount));
+    expect(results, hasLength(3));
     expect(nativeCalls.last, ('setCallbackScheme', null));
     appWork.complete();
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(isEnabled(), isTrue);
     expect(tester.takeException(), isNull);
   });
 

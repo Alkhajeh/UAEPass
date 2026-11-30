@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Breaking behavior change.** On Android and iOS, `UaePassSignInButton` stays disabled until the future returned by `onResult` completes. Synchronous callbacks are still supported.
+
 ## 0.2.2
 
 - Preserve a newer web sign-in attempt when a callback from an earlier attempt arrives.
