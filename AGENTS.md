@@ -27,6 +27,20 @@ npm test
 
 For simulator changes, run the same commands from `testing/uaepass-simulator`. Before a refactor, run `npm run traffic:record`, then `npm run traffic:compare` afterwards to confirm every request and response is unchanged.
 
+For .NET changes, run these commands from `packages/dotnet` with the .NET 10 SDK. The HTTP integration tests use the simulator and require Node.js 22+ and npm. The SDK and staging demo run on .NET alone. [.NET CI workflow](.github/workflows/dotnet.yml)
+
+```sh
+npm ci --prefix ../../testing/uaepass-simulator
+npm run build --prefix ../../testing/uaepass-simulator
+dotnet build -c Release
+dotnet format UaePass.slnx --verify-no-changes --no-restore
+dotnet test -c Release --no-build
+dotnet pack src/Alkhajeh.UaePass.Server -c Release --no-build -o artifacts
+bash tools/test-package.sh
+```
+
+If `artifacts` contains multiple versions, pass the newly built `.nupkg` path to `tools/test-package.sh`.
+
 Pull request CI starts in [ci.yml](.github/workflows/ci.yml). It runs a package's checks when files under that package or `.github/` change, and runs every check on pushes to `main`. The simulator's checks also run when the Flutter button artwork changes, because the simulator serves its icon. The `ci-ok` job is the one required check.
 
 When the optional demo's exchange interface changes, run both sets of checks and verify the exchange end to end. [Staging demo setup](README.md#optional-end-to-end-staging-demo)
