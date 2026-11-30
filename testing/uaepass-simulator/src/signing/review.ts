@@ -169,6 +169,9 @@ export function createSigningReview({
 }: SigningReviewOptions) {
   const reviews = new Map<string, Job>();
   const navigations = new WeakMap<BrowserSession, { navigation: Navigation; expiresAt: number }>();
+  // Once reviews overlap, keep bare gateway URLs reserved for their original job.
+  // Even after expiry or deletion, an older tab can still follow a saved redirect.
+  const bareHopOwners = new WeakMap<BrowserSession, { token: string; shared: boolean }>();
   const signingLogins = new Map<string, SigningLogin>();
   const signingSessions = new WeakSet<BrowserSession>();
   const owns = (job: Job | undefined, session: BrowserSession | undefined): job is StartedJob =>
@@ -210,8 +213,23 @@ export function createSigningReview({
 
   function bindReview(job: Job, session: BrowserSession, token: string = randomUUID()) {
     const started = Object.assign(job, { review: job.review ?? { token, session, stage: 'opening' } });
+    const owner = bareHopOwners.get(session);
+    if (!owner) bareHopOwners.set(session, { token: started.review.token, shared: false });
+    else if (owner.token !== started.review.token) owner.shared = true;
     reviews.set(started.review.token, started);
     return started;
+  }
+
+  function hopFields(job: StartedJob) {
+    if (bareHopOwners.get(job.review.session)?.token !== job.review.token) return { csrf_token: job.review.token };
+  }
+
+  function finishReview(job: StartedJob) {
+    const { session, token } = job.review;
+    reviews.delete(token);
+    const owner = bareHopOwners.get(session);
+    if (owner?.token === token && !owner.shared) bareHopOwners.delete(session);
+    return finish(job);
   }
 
   function startReviewLogin(request: Request, job: Job, url: URL) {
@@ -336,7 +354,7 @@ export function createSigningReview({
     }
     const usesFlow = navigation.purpose === 'review' ? signingSessions.has(session) : navigation.job.level === 'qualified';
     navigation.step = { name: usesFlow ? 'flow' : 'account' };
-    return get(navigationPath[navigation.step.name], url);
+    return get(navigationPath[navigation.step.name], url, hopFields(navigation.job));
   }
 
   function showConsent({ job }: Navigation, session: BrowserSession, url: URL) {
@@ -351,7 +369,7 @@ export function createSigningReview({
       if (navigation.purpose === 'consent') return showConsent(navigation, session, url);
       if (navigation.purpose === 'return') {
         navigation.step = { name: 'flow' };
-        return get(flowPath, url);
+        return get(flowPath, url, hopFields(job));
       }
       const step = navigation.step;
       if ('form' in step) return accountForm(job, step.form);
@@ -381,7 +399,7 @@ export function createSigningReview({
     }
     if (step.name !== 'signed-account-form') return invalid();
     navigation.step = { name: 'flow' };
-    return get(flowPath, url);
+    return get(flowPath, url, hopFields(job));
   }
 
   async function levelOfAssurance(request: Request, url: URL, session: BrowserSession, navigation: Navigation) {
@@ -399,7 +417,7 @@ export function createSigningReview({
     if (!owns(navigation.job, browserSession(request)) || activeNavigation(session) !== navigation ||
         step.name !== 'assurance-form' || !sameFields(form, step.form)) return invalid();
     navigation.step = { name: 'assurance-return' };
-    return get(signingLoaPath, url);
+    return get(signingLoaPath, url, hopFields(navigation.job));
   }
 
   function deliverResult(request: Request, url: URL, session: BrowserSession, navigation: Navigation) {
@@ -429,23 +447,20 @@ export function createSigningReview({
       if (!owns(job, browserSession(request)) || job.status !== 'pending' || review.stage !== 'agreement' ||
           !sameFields(fields, { decision: 'cancel' })) return invalid();
       job.status = 'canceled';
-      reviews.delete(token);
-      return finish(job);
+      return finishReview(job);
     }
     if (request.method !== 'GET') return allow('GET, POST');
     if (!job.hasLabels && review.stage === 'agreement' && query.has('error')) {
       if (!review.cancelIid || !sameFields(query, identityCancelFields(token, review.cancelIid))) return invalid();
       job.status = 'canceled';
-      reviews.delete(token);
-      return finish(job);
+      return finishReview(job);
     }
     if (review.pendingReturn) {
       const pending = review.pendingReturn;
       if (!sameFields(query, { csrf_token: token, ...pending })) return invalid();
       delete review.pendingReturn;
       if ('error' in pending) {
-        reviews.delete(token);
-        return finish(job);
+        return finishReview(job);
       }
       if (review.stage === 'account-return') {
         signingSessions.add(session);
@@ -472,8 +487,7 @@ export function createSigningReview({
       case 'agreement': {
         if (job.hasLabels && !job.level) {
           job.status = 'failed';
-          reviews.delete(token);
-          return finish(job);
+          return finishReview(job);
         }
         return job.level ? documentAgreement(job) : selectSigningIdentity(job);
       }
@@ -484,8 +498,7 @@ export function createSigningReview({
         return startAuthorization(job, url, 'consent');
       }
       case 'complete':
-        reviews.delete(token);
-        return finish(job);
+        return finishReview(job);
       default: return invalid();
     }
   }
@@ -504,7 +517,7 @@ export function createSigningReview({
   function startReturn(job: StartedJob, url: URL) {
     const name = job.level === 'qualified' ? 'flow' : 'account';
     beginNavigation({ job, purpose: 'return', step: { name } });
-    return get(navigationPath[name], url);
+    return get(navigationPath[name], url, hopFields(job));
   }
 
   function remove(job: Job) {
@@ -535,7 +548,10 @@ export function createSigningReview({
         return jsonError(404, 'unknown_process');
       }
       if (path === gatewayPath || path === identityPath) return authorize(request, url, session, navigation);
-      if (url.search) return invalid();
+      const expected = request.method === 'GET' && hopFields(navigation.job);
+      if (expected) {
+        if (!sameFields(url.searchParams, expected)) return jsonError(404, 'unknown_process');
+      } else if (url.search) return invalid();
       if (path === signingLoaPath) return levelOfAssurance(request, url, session, navigation);
       return path === authenticationPath ? authenticate(request, url, session, navigation) :
         deliverResult(request, url, session, navigation);

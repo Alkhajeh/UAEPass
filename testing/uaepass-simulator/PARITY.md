@@ -9,7 +9,7 @@ Browser sign-in and single-job Advanced and Qualified signing have been verified
 | Sign-in and logout | Browser and Android app approval and cancellation, code exchange, citizen SOP3 UserInfo, SSO, and logout. The embedded-browser fallback worked on Android and iOS. | Simulated phone and five personas. Installed iPhone handoff, the other four UserInfo profiles, and flows requiring dedicated client registrations still need staging evidence. |
 | Document review | At both signing levels, a fresh browser session prompted sign-in and then returned to the original document. Canceling sign-in left the job pending for retry. | Supports upload, review, callbacks, result lookup, and cleanup for one PDF per job. Following the signing identity link in completed job metadata is unverified. |
 | Advanced signing | Phone approval and decline, browser cancellation, five-minute timeout, and English and Arabic flows. | The simulated phone lets the tester make the decision. |
-| Qualified signing | Browser password approval, rejection and retry, and cancellation in the tested flows. A successful single-job callback carried the submitted job ID and matched the stored result. | Uses a synthetic signing password. Overlapping jobs in one browser session have a known callback issue. |
+| Qualified signing | Browser password approval, rejection and retry, and cancellation in the tested flows. A successful single-job callback carried the submitted job ID and matched the stored result. | Uses a synthetic signing password. A local regression test verifies callback ownership for overlapping jobs. |
 | PDF download and verification | Download and SOAP Update and Verify for both signing levels, including approved, canceled, and selected damaged documents. | Uses synthetic signature and certificate data for testing client behavior. |
 
 ## Simulator defaults and differences
@@ -21,6 +21,6 @@ Browser sign-in and single-job Advanced and Qualified signing have been verified
 
 ## Resume here
 
-Fix callback ownership for overlapping Qualified jobs. In the simulator, an older tab can deliver a newer job’s `signer_process_id`. Add a regression test that checks each tab can deliver only its own job’s result. The older tab’s staging screen, redirect, and any error value still need confirmation before the SDKs can rely on that behavior.
+The simulator distinguishes overlapping jobs with the review token on internal browser redirects. In the tested two-tab case, following the older tab’s expired redirect stops locally. The newer tab completes normally, and reopening the older job’s task link delivers its own callback. The exact staging screen, redirect, and any error value for the older tab remain unverified. Confirm those details before adding SDK expectations. [Signing review tests](test/contract/signing-review.test.ts)
 
 The contract tests cover individual provider requests and responses. The standalone tests exercise localhost and app callbacks. [Contract tests](test/contract) · [Standalone tests](test/standalone.test.ts)

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { providerOrigin as origin } from '../../src/index.js';
 import { sessionCookie } from '../../src/protocol/auth.js';
 import { acceptSigningReview, loadSigningReview, openSigningReview } from '../support/signing-review.js';
-import { consentFieldsFromHtml, qualifiedPassword, submitAdvancedPhone, submitQualifiedPassword } from '../support/signing-consent.js';
+import { consentFieldsFromHtml, postQualifiedDecision, submitAdvancedPhone, submitQualifiedPassword } from '../support/signing-consent.js';
 import { Buffer } from 'node:buffer';
 import type { SigningLevel } from '../../src/types.js';
 import { appOrigin, signing, setup, assertResponse, assertStagingSoap, redirectTo, signingBrowser, authorize, exchangeAt, signingUpload, uploadForm } from '../support/contract.js';
@@ -162,12 +162,7 @@ test('a finished job can resume its expired browser return from the task link', 
   const { url } = await openSigningReview(browser, first.approval);
   const contract = staging.signingProcess;
   const consent = redirectTo(await acceptSigningReview(browser, url), contract.qualifiedConsent, origin);
-  const waiting = await browser(consent);
-  const fields = consentFieldsFromHtml(await waiting.text());
-  const approved = await browser(new URL(consent.pathname, consent), {
-    ...fields, 'serverSignatureConsentForm-authorizeButton': 'Authorize',
-    'serverSignatureConsentForm-hiddenCurrentPw': qualifiedPassword,
-  });
+  const approved = await postQualifiedDecision(browser, consent);
   assert.equal(approved.status, 302);
   harness.advance(5 * 60 * 1000);
   await openSigningReview(browser, second.approval);
@@ -184,6 +179,58 @@ test('a finished job can resume its expired browser return from the task link', 
   assert.equal(callback.origin, appOrigin);
   assert.equal(callback.searchParams.get('signer_process_id'), first.id);
   assert.equal(callback.searchParams.get('status'), 'finished');
+});
+
+test('a delayed Qualified tab cannot take the callback from a newer job in the same session', async () => {
+  const harness = setup();
+  const { cookie } = await authorize(harness, 'sop3');
+  const browser = signingBrowser(harness, { Cookie: cookie });
+
+  async function approveAndPause(approval: string | URL) {
+    const { url } = await openSigningReview(browser, approval);
+    const consent = redirectTo(await acceptSigningReview(browser, url), staging.signingProcess.qualifiedConsent, origin);
+    const approved = await postQualifiedDecision(browser, consent);
+    assert.equal(approved.status, 302);
+    return new URL(approved.headers.get('location')!);
+  }
+
+  async function finishReturn(next: URL, expectedId: string) {
+    for (let hop = 0; hop < 3; hop++) {
+      assert.equal(next.origin, origin);
+      const response = await browser(next);
+      assert.equal(response.status, 302);
+      next = new URL(response.headers.get('location')!);
+    }
+    assert.equal(next.origin + next.pathname, signing.finishCallbackUrl);
+    assert.equal(next.searchParams.get('signer_process_id'), expectedId);
+    assert.equal(next.searchParams.get('status'), 'finished');
+  }
+
+  async function assertStopped(link: URL) {
+    const response = await browser(link);
+    assert.ok(response.status >= 400 && response.status < 500);
+    assert.equal(response.headers.get('location'), null);
+  }
+
+  const first = await harness.client.startSigning('qualified');
+  const olderTab = await approveAndPause(first.approval);
+  harness.advance(5 * 60 * 1000);
+
+  const second = await harness.client.startSigning('qualified');
+  const newerTab = await approveAndPause(second.approval);
+  await assertStopped(olderTab);
+  await finishReturn(newerTab, second.id);
+
+  const resumed = await browser(new URL(first.approval));
+  assert.equal(resumed.status, 302);
+  await assertStopped(newerTab);
+  await finishReturn(new URL(resumed.headers.get('location')!), first.id);
+
+  const third = await harness.client.startSigning('qualified');
+  const thirdTab = await approveAndPause(third.approval);
+  await assertStopped(olderTab);
+  await assertStopped(newerTab);
+  await finishReturn(thirdTab, third.id);
 });
 
 for (const level of ['qualified', 'advanced'] as const) {

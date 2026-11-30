@@ -28,12 +28,16 @@ async function followSigningReturn(send: Send, consent: URL, completed: Response
   return completed;
 }
 
-export async function submitQualifiedPassword(send: Send, consent: URL, decision: 'sign' | 'decline' = 'sign') {
+export async function postQualifiedDecision(send: Send, consent: URL, decision: 'sign' | 'decline' = 'sign') {
   const fields = await consentFields(send, consent);
   const activate = decision === 'sign'
     ? { [qualifiedForm + '-authorizeButton']: 'Authorize', [qualifiedForm + '-hiddenCurrentPw']: qualifiedPassword }
     : { [qualifiedForm + '-denyButton']: 'Cancel', [qualifiedForm + '-visibleCurrentPw']: '' };
-  const response = await send(new URL(consent.pathname, consent), { ...fields, ...activate });
+  return send(new URL(consent.pathname, consent), { ...fields, ...activate });
+}
+
+export async function submitQualifiedPassword(send: Send, consent: URL, decision: 'sign' | 'decline' = 'sign') {
+  const response = await postQualifiedDecision(send, consent, decision);
   return followSigningReturn(send, consent, response, decision === 'sign' ? [flow, review, review] : [review]);
 }
 

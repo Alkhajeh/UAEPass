@@ -38,7 +38,9 @@ export async function loadSigningReview(send: Send, approval: string | URL): Pro
     const fields = Object.fromEntries([...html.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]+)">/g)]
       .map(([, name, value]) => [name, value]));
     assert.ok(fields.response);
-    response = await send(url, fields);
+    const action = html.match(/<form[^>]* action="([^"]+)"/)?.[1];
+    assert.equal(action, authenticationPath);
+    response = await send(new URL(action, url), fields);
   }
   assert.fail('The signing review did not open.');
 }
