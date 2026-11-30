@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PackageId>Alkhajeh.UaePass.Server</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>Alkhajeh</Authors>
+    <Description>Independent server-side UAE PASS authentication, PDF signing, and signature verification clients.</Description>
+    <RepositoryUrl>https://github.com/Alkhajeh/UAEPass</RepositoryUrl>
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../../README.md;../../LICENSE" Pack="true" PackagePath="/" />
+    <InternalsVisibleTo Include="Alkhajeh.UaePass.Server.Tests" />
+  </ItemGroup>
+</Project>

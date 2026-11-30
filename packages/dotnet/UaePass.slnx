@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/Alkhajeh.UaePass.Server/Alkhajeh.UaePass.Server.csproj" />
+  <Project Path="example/UaePass.Demo.csproj" />
+  <Project Path="tests/Alkhajeh.UaePass.Server.Tests.csproj" />
+</Solution>
