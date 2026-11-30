@@ -1,6 +1,6 @@
 # UAE PASS for Node.js
 
-Server-side TypeScript SDK for UAE PASS sign-in, PDF signing, and signature verification. Requires Node.js 22 or later and ES module imports.
+An independently maintained, server-side TypeScript SDK for UAE PASS sign-in, PDF signing, and signature verification. Requires Node.js 22 or later and ES module imports.
 
 [Sign in](#sign-in) · [Sign a PDF](#sign-a-pdf) · [Verify an existing PDF](#verify-an-existing-pdf)
 

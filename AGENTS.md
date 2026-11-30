@@ -5,6 +5,7 @@
 - `packages/flutter` is the Android, iOS, and Web plugin. Keep `package:uaepass/uaepass.dart` as the public entry point. [Flutter integration guide](packages/flutter/README.md)
 - `packages/flutter/example` is the runnable Flutter demo. It uses the local plugin and can opt in to the local Node staging backend. [Flutter demo guide](packages/flutter/example/README.md)
 - `packages/node` is the server-only TypeScript SDK. Use Node.js 22+ and npm from this directory, with its own lockfile. The staging backend example lives in `packages/node/example`. [Node SDK guide](packages/node/README.md)
+- `testing/uaepass-simulator` is a private, synthetic UAE PASS provider for tests and local demos. It is TypeScript with the Node SDK's compiler settings, its own lockfile, and no published package. [Simulator guide](testing/uaepass-simulator/README.md) · [Staging parity tracker](testing/uaepass-simulator/PARITY.md)
 
 ## Development checks
 
@@ -24,7 +25,9 @@ npm ci
 npm test
 ```
 
-Pull request CI starts in [ci.yml](.github/workflows/ci.yml). It runs a package's checks when files under that package or `.github/` change, and runs every check on pushes to `main`. The `ci-ok` job is the one required check.
+For simulator changes, run the same commands from `testing/uaepass-simulator`. Before a refactor, run `npm run traffic:record`, then `npm run traffic:compare` afterwards to confirm every request and response is unchanged.
+
+Pull request CI starts in [ci.yml](.github/workflows/ci.yml). It runs a package's checks when files under that package or `.github/` change, and runs every check on pushes to `main`. The simulator's checks also run when the Flutter button artwork changes, because the simulator serves its icon. The `ci-ok` job is the one required check.
 
 When the optional demo's exchange interface changes, run both sets of checks and verify the exchange end to end. [Staging demo setup](README.md#optional-end-to-end-staging-demo)
 

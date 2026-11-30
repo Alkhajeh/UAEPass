@@ -1,0 +1,142 @@
+{
+  "namespaces": {
+    "soap": "http://schemas.xmlsoap.org/soap/envelope/",
+    "dss": "http://www.docs.oasis-open.org/dss/2004/06/oasis-dss-1.0-core-schema-wd-27.xsd",
+    "css": "http://www.safelayer.com/TWS",
+    "wsse": "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd"
+  },
+  "profiles": {
+    "Update": {
+      "request": "urn:safelayer:tws:dss:1.0:profiles:nonrep:1.0",
+      "response": "urn:safelayer:tws:dss:1.0:profiles:nonrep:1.1"
+    },
+    "Verify": {
+      "request": "urn:safelayer:tws:dss:1.0:profiles:pdf:1.0:verify",
+      "response": "urn:safelayer:tws:dss:1.0:profiles:pdf:1.0:verify"
+    }
+  },
+  "requestChildren": {
+    "soap:Envelope": ["soap:Header", "soap:Body"],
+    "soap:Header": ["wsse:Security"],
+    "wsse:Security": ["wsse:UsernameToken"],
+    "wsse:UsernameToken": ["wsse:Username", "wsse:Password"],
+    "soap:Body": ["dss:VerifyRequest"],
+    "dss:VerifyRequest": ["dss:OptionalInputs", "dss:InputDocuments"],
+    "dss:InputDocuments": ["dss:Document"],
+    "dss:Document": ["dss:Base64Data"]
+  },
+  "optionalInputs": {
+    "Update": ["dss:ReturnUpdatedSignature", "css:PdfFieldLabel"],
+    "Verify": ["css:ReturnSignerIdentity"]
+  },
+  "responseChildren": {
+    "soap:Envelope": ["soap:Body"],
+    "soap:Body": ["dss:VerifyResponse"],
+    "dss:VerifyResponse": ["dss:Result", "dss:OptionalOutputs"],
+    "dss:Result": ["dss:ResultMajor", "dss:ResultMinor"],
+    "css:TimeStampValues": ["dss:Result", "css:TimeStampValue"],
+    "css:ArchiveTimeStampValues": ["dss:Result", "css:ArchiveTimeStampValue"],
+    "css:TimeStampValue": ["dss:Result", "css:TrustInfo"],
+    "css:ArchiveTimeStampValue": ["dss:Result", "css:TrustInfo"],
+    "css:VerifyingPolicy": ["css:Identifier"],
+    "css:ValidationPolicy": ["css:Identifier"],
+    "dss:DocumentWithSignature": ["dss:XMLData"],
+    "dss:XMLData": ["dss:Base64Data"]
+  },
+  "optionalOutputs": {
+    "Update": ["dss:SigningTime", "dss:SignerIdentity", "css:TrustInfo", "css:TimeStampValues", "css:TrustInfoSummary", "css:VerifyingPolicy", "css:ValidationPolicy", "css:PdfFieldLabel", "dss:DocumentWithSignature", "css:NumberPdfSignatures"],
+    "Verify": ["dss:SigningTime", "dss:SignerIdentity", "css:TrustInfo", "css:ArchiveTimeStampValues", "css:TimeStampValues", "css:TrustInfoSummary", "css:VerifyingPolicy", "css:ValidationPolicy", "css:PdfFieldLabel", "css:NumberPdfSignatures"]
+  },
+  "attributes": {
+    "wsse:Security": ["soap:actor", "soap:mustUnderstand"],
+    "wsse:Password": ["Type"],
+    "dss:VerifyRequest": ["Profile"],
+    "dss:VerifyResponse": ["Profile"],
+    "dss:ReturnUpdatedSignature": ["Type"],
+    "css:ReturnSignerIdentity": ["binary"],
+    "dss:Base64Data": ["MimeType"],
+    "dss:SigningTime": ["ThirdPartyTimestamp"],
+    "dss:SignerIdentity": ["Format"],
+    "css:TrustInfo": ["TrustLabel", "TrustLevel"],
+    "css:TrustInfoSummary": ["TrustLevel"],
+    "css:Identifier": ["Qualifier"]
+  },
+  "leafText": ["wsse:Username", "wsse:Password", "dss:Base64Data", "dss:ResultMajor", "dss:ResultMinor", "dss:ResultMessage", "dss:SigningTime", "dss:SignerIdentity", "css:Identifier", "css:PdfFieldLabel", "css:NumberPdfSignatures"],
+  "attributeValues": {
+    "wsse:Password": { "Type": "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordText" },
+    "dss:ReturnUpdatedSignature": { "Type": "urn:oasis:names:tc:dss:1.0:profiles:XAdES:forms:ES-A" },
+    "css:ReturnSignerIdentity": { "binary": "true" },
+    "dss:Base64Data": { "MimeType": "application/pdf" },
+    "dss:SignerIdentity": { "Format": "urn:oasis:names:tc:SAML:1.1:nameid-format:X509SubjectName" }
+  },
+  "resultValues": {
+    "dss:ResultMajor": "urn:oasis:names:tc:dss:1.0:resultmajor:Success",
+    "dss:ResultMinor": "urn:oasis:names:tc:dss:1.0:resultminor:ValidSignature_OnAllDocuments"
+  },
+  "failureResults": {
+    "unsigned": {
+      "values": {
+        "dss:ResultMajor": "urn:oasis:names:tc:dss:1.0:resultmajor:RequesterError",
+        "dss:ResultMinor": "urn:safelayer:dss:1.0:resultminor:IncorrectFormatInData",
+        "dss:ResultMessage": "SignatureObject field does not contain a correct signature to verify"
+      }
+    },
+    "incorrectDocument": {
+      "withoutProfile": ["Verify"],
+      "values": {
+        "dss:ResultMajor": "urn:oasis:names:tc:dss:1.0:resultmajor:RequesterError",
+        "dss:ResultMinor": "urn:oasis:names:tc:dss:1.0:resultminor:NotSupported",
+        "dss:ResultMessage": "Incorrect PDF document"
+      }
+    },
+    "missingVerifyDocument": {
+      "withoutProfile": ["Verify"],
+      "values": {
+        "dss:ResultMajor": "urn:oasis:names:tc:dss:1.0:resultmajor:RequesterError",
+        "dss:ResultMinor": "urn:oasis:names:tc:dss:1.0:resultminor:NotSupported",
+        "dss:ResultMessage": "No input document specified"
+      }
+    },
+    "missingUpdateDocument": {
+      "values": {
+        "dss:ResultMajor": "urn:oasis:names:tc:dss:1.0:resultmajor:RequesterError",
+        "dss:ResultMinor": "urn:oasis:names:tc:dss:1.0:resultminor:NotSupported",
+        "dss:ResultMessage": "SignatureObject field does not contain a correct signature to verify"
+      }
+    },
+    "canceledDocument": {
+      "withoutProfile": ["Verify"],
+      "values": {
+        "dss:ResultMajor": "urn:oasis:names:tc:dss:1.0:resultmajor:ResponderError",
+        "dss:ResultMinor": "urn:oasis:names:tc:dss:1.0:resultminor:NotSupported"
+      }
+    },
+    "missingVerifyProfile": {
+      "withoutProfile": ["Verify"],
+      "values": {
+        "dss:ResultMajor": "urn:oasis:names:tc:dss:1.0:resultmajor:ResponderError",
+        "dss:ResultMinor": "urn:oasis:names:tc:dss:1.0:resultminor:NotSupported"
+      }
+    }
+  },
+  "gatewayFaults": {
+    "status": 500,
+    "actor": "urn:safelayer:tws:services:gw:2.1",
+    "detailNamespace": "http://www.safelayer.com",
+    "unsupportedAction": { "code": "Server", "message": "TrustedX Gateway Internal Error", "detailChildren": ["InternalGatewayException", "Description"] },
+    "unauthenticated": { "code": "Client", "message": "Message not authenticated", "detailChildren": [] },
+    "unauthorizedProfile": { "code": "Client", "message": "Authorization error", "detailChildren": [] }
+  },
+  "httpMethods": {
+    "GET": { "status": 500, "contentType": null, "allow": null, "body": "gatewayFault" },
+    "HEAD": { "status": 500, "contentType": null, "allow": null },
+    "OPTIONS": { "status": 200, "contentType": null, "allow": "GET, HEAD, POST, OPTIONS" },
+    "PUT": { "status": 405, "contentType": "text/html;charset=utf-8", "allow": null, "title": "HTTP Status 405 – Method Not Allowed", "message": "HTTP method PUT is not supported by this URL" },
+    "DELETE": { "status": 405, "contentType": "text/html;charset=utf-8", "allow": null, "title": "HTTP Status 405 – Method Not Allowed", "message": "HTTP method DELETE is not supported by this URL" },
+    "PATCH": { "status": 501, "contentType": "text/html;charset=utf-8", "allow": null, "title": "HTTP Status 501 – Not Implemented" }
+  },
+  "policies": {
+    "css:VerifyingPolicy": "urn:uae:tws:verification:policy:digitalid",
+    "css:ValidationPolicy": "urn:uae:tws:validation:policy:digitalid"
+  }
+}

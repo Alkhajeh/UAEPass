@@ -1,0 +1,14 @@
+{
+  "auth": {
+    "clientId": "standalone-playground",
+    "clientSecret": "synthetic-playground-secret",
+    "redirectUri": "http://localhost:8910/login/returned",
+    "logoutRedirectUri": "http://localhost:8910/signed-out",
+    "browserWaitSeconds": 300
+  },
+  "signing": {
+    "clientId": "standalone-signing",
+    "clientSecret": "synthetic-signing-secret",
+    "finishCallbackUrl": "http://localhost:8910/signing/returned"
+  }
+}

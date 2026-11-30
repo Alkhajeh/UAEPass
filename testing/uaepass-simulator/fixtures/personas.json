@@ -1,0 +1,90 @@
+{
+  "sop1": {
+    "label": "SOP1 Basic",
+    "profile": {
+      "email": "persona-1@example.test",
+      "firstnameEN": "Sample",
+      "lastnameEN": "Basic Account",
+      "mobile": "971500000001",
+      "sub": "00000000-0000-4000-8000-000000000001",
+      "userType": "SOP1",
+      "uuid": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  "sop2": {
+    "label": "SOP2 Advanced",
+    "profile": {
+      "email": "persona-2@example.test",
+      "firstnameAR": "تجريبي",
+      "firstnameEN": "Sample",
+      "fullnameAR": "تجريبي متقدم",
+      "fullnameEN": "Sample Advanced Account",
+      "gender": "Male",
+      "idn": "784190000000002",
+      "lastnameAR": "متقدم",
+      "lastnameEN": "Advanced Account",
+      "mobile": "971500000002",
+      "nationalityAR": "الإمارات",
+      "nationalityEN": "ARE",
+      "sub": "UAEPASS/00000000-0000-4000-8000-000000000002",
+      "userType": "SOP2",
+      "uuid": "00000000-0000-4000-8000-000000000002"
+    }
+  },
+  "sop3": {
+    "label": "SOP3 Qualified",
+    "profile": {
+      "email": "persona-3@example.test",
+      "firstnameAR": "تجريبي",
+      "firstnameEN": "Sample",
+      "fullnameAR": "تجريبي مؤهل",
+      "fullnameEN": "Sample Qualified Account",
+      "gender": "Female",
+      "idn": "784190000000003",
+      "lastnameAR": "مؤهل",
+      "lastnameEN": "Qualified Account",
+      "mobile": "971500000003",
+      "nationalityAR": "الإمارات",
+      "nationalityEN": "ARE",
+      "sub": "00000000-0000-4000-8000-000000000003",
+      "userType": "SOP3",
+      "uuid": "00000000-0000-4000-8000-000000000003"
+    }
+  },
+  "visitor-sop1": {
+    "label": "SOP1 Visitor",
+    "profile": {
+      "email": "persona-4@example.test",
+      "firstnameAR": "تجريبي",
+      "firstnameEN": "Sample",
+      "lastnameAR": "زائر",
+      "lastnameEN": "Basic Visitor",
+      "mobile": "971500000004",
+      "sub": "00000000-0000-4000-8000-000000000004",
+      "userType": "SOP1",
+      "uuid": "00000000-0000-4000-8000-000000000004"
+    }
+  },
+  "visitor-sop3": {
+    "label": "SOP3 Visitor",
+    "profile": {
+      "email": "persona-5@example.test",
+      "firstnameAR": "تجريبي",
+      "firstnameEN": "Sample",
+      "fullnameAR": "تجريبي زائر",
+      "fullnameEN": "Sample Verified Visitor",
+      "lastnameAR": "زائر",
+      "lastnameEN": "Verified Visitor",
+      "mobile": "971500000005",
+      "nationalityAR": "الهند",
+      "nationalityEN": "IND",
+      "sub": "00000000-0000-4000-8000-000000000015",
+      "userType": "SOP3",
+      "uuid": "00000000-0000-4000-8000-000000000005"
+    },
+    "scopedClaims": {
+      "urn:uae:digitalid:profile:general:profileType": { "profileType": "2" },
+      "urn:uae:digitalid:profile:general:unifiedId": { "unifiedID": "900000005" }
+    }
+  }
+}
