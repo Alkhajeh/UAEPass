@@ -238,7 +238,11 @@ final signingButton = UaePassSignDocumentButton(
         callbackScheme: kIsWeb ? null : authCallbackScheme,
       );
     } on UaePassSigningLaunchException catch (error) {
-      if (context.mounted) showSigningLaunchFailure(error.reason);
+      if (error.reason == UaePassSigningLaunchFailure.launchFailed) {
+        await checkSigningResult(transaction.id);
+      } else if (context.mounted) {
+        showSigningLaunchFailure(error.reason);
+      }
       return;
     }
 
