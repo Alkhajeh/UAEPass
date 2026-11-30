@@ -78,6 +78,8 @@ class ReviewDocumentPage extends StatefulWidget {
 }
 
 class _ReviewDocumentPageState extends State<ReviewDocumentPage> {
+  static int _nextReviewId = 0;
+  late final _sourceName = 'uaepass-review-${_nextReviewId++}';
   late final _document = widget.loadDocument();
 
   @override
@@ -101,7 +103,7 @@ class _ReviewDocumentPageState extends State<ReviewDocumentPage> {
             }
             return PdfViewer.data(
               bytes,
-              sourceName: 'UAE PASS document',
+              sourceName: _sourceName,
               params: PdfViewerParams(
                 errorBannerBuilder: (_, _, _, _) => error,
               ),

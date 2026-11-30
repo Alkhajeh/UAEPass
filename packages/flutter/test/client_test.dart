@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pdfrx/pdfrx.dart' show PdfViewer;
 import 'package:uaepass/src/signing/review_document_page.dart';
 import 'package:uaepass/uaepass.dart';
 import 'package:webview_flutter/webview_flutter.dart' show WebViewController;
@@ -227,6 +228,79 @@ void main() {
     await approvalAttempt;
   });
 
+  testWidgets(
+    'finishing approval closes its PDF review and preserves host routes',
+    (tester) async {
+      await openHost(tester);
+      final approvalAttempt = openSigning();
+      await tester.pumpAndSettle();
+      final view = webViews.controllers.single;
+      await view.navigation.navigate(
+        approval.replace(
+          path: '/trustedx-resources/esignsp/v2/ui/documents/0',
+          queryParameters: {'x_correlation_id': 'fixture-correlation'},
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ReviewDocumentPage), findsOneWidget);
+      final navigator = Navigator.of(hostContext);
+      unawaited(
+        navigator.push<void>(
+          MaterialPageRoute(
+            builder: (_) => const Scaffold(body: Text('Host screen')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await view.navigation.navigate(
+        finish.replace(
+          queryParameters: {
+            ...finish.queryParameters,
+            'signer_process_id': 'fixture-process',
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      await approvalAttempt;
+      expect(find.text('Host screen'), findsOneWidget);
+      expect(
+        find.byType(ReviewDocumentPage, skipOffstage: false),
+        findsNothing,
+      );
+      expect(nativeCalls.last, ('setCallbackScheme', null));
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(navigator.canPop(), isFalse);
+    },
+  );
+
+  testWidgets('each PDF review has a stable, distinct document cache key', (
+    tester,
+  ) async {
+    Future<void> showReview(int id, String language) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReviewDocumentPage(
+            key: ValueKey(id),
+            language: language,
+            loadDocument: () async =>
+                Uint8List.fromList('%PDF-1.7 fixture $id'.codeUnits),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    final viewer = find.byType(PdfViewer);
+    await showReview(1, 'en');
+    final first = tester.widget<PdfViewer>(viewer).documentRef.key;
+    await showReview(1, 'ar');
+    expect(tester.widget<PdfViewer>(viewer).documentRef.key, first);
+    await showReview(2, 'en');
+    expect(tester.widget<PdfViewer>(viewer).documentRef.key, isNot(first));
+  });
+
   test('accepts a 20 MiB PDF for mobile approval review', () async {
     final document = approval.replace(
       path: '/trustedx-resources/esignsp/v2/ui/documents/0',
@@ -423,6 +497,42 @@ void main() {
       expect(nativeCalls.last, ('setCallbackScheme', null));
     },
   );
+
+  testWidgets('cancels when the initiating screen pops during setup', (
+    tester,
+  ) async {
+    await openHost(tester);
+    final navigator = Navigator.of(hostContext);
+    late BuildContext signInContext;
+    unawaited(
+      navigator.push<void>(
+        MaterialPageRoute(
+          builder: (context) {
+            signInContext = context;
+            return const Scaffold();
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final installed = Completer<bool>();
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      nativeCalls.add((call.method, call.arguments));
+      if (call.method == 'isAppInstalled') return installed.future;
+      return null;
+    });
+
+    final attempt = client.authorize(signInContext);
+    await tester.idle();
+    expect(nativeCalls.last.$1, 'isAppInstalled');
+    navigator.pop();
+    expect(signInContext.mounted, isTrue);
+    installed.complete(false);
+    await tester.pumpAndSettle();
+    expect(webViews.controllers, isEmpty);
+    expect(await attempt, isA<UaePassCancelled<UaePassAuthorizationGrant>>());
+    expect(nativeCalls.last, ('setCallbackScheme', null));
+  });
 
   testWidgets('does not launch UAE PASS after the authorization route pops', (
     tester,

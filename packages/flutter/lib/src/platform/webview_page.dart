@@ -25,6 +25,7 @@ Future<T?> openUaePassWebView<T extends Object>(
 }) async {
   if (!context.mounted) return null;
   if (_webViewInProgress) return failure;
+  final initiatingRoute = ModalRoute.of(context);
   final language = resolveUaePassLocale(context, locale).languageCode;
   _webViewInProgress = true;
   final platform = UaePassPlatform();
@@ -35,7 +36,7 @@ Future<T?> openUaePassWebView<T extends Object>(
     platform.setEventHandler(events.add);
     await platform.setCallbackScheme(flow.callbackScheme);
     final uri = await initialUri(state, platform);
-    if (!context.mounted) return null;
+    if (!context.mounted || initiatingRoute?.isActive == false) return null;
 
     final route = MaterialPageRoute<T>(
       fullscreenDialog: true,
@@ -106,7 +107,7 @@ class _UaePassWebViewPageState<T extends Object>
   Uri? _loadingPage;
   UaePassAppHandoff? _pendingHandoff;
   bool _finished = false;
-  bool _reviewOpen = false;
+  MaterialPageRoute<void>? _reviewRoute;
 
   ModalRoute<dynamic>? get _activeRoute {
     if (!mounted || _finished) return null;
@@ -194,7 +195,7 @@ class _UaePassWebViewPageState<T extends Object>
   void _handlePlatformEvent(UaePassPlatformEvent event) {
     switch (event) {
       case UaePassAppCallback(:final uri):
-        unawaited(_resumeAuthentication(uri));
+        unawaited(_handleAuthenticationCallback(uri));
       case UaePassMainFrameHttpError(:final state) when state == widget.state:
         _finish(widget.failure);
       case UaePassMainFrameHttpError():
@@ -231,20 +232,18 @@ class _UaePassWebViewPageState<T extends Object>
 
   Future<void> _openReview(Uri uri) async {
     final webView = _webView;
-    if (_reviewOpen || webView == null) return;
-    _reviewOpen = true;
+    if (_reviewRoute != null || webView == null) return;
+    final route = MaterialPageRoute<void>(
+      builder: (_) => ReviewDocumentPage(
+        language: widget.language,
+        loadDocument: () => fetchApprovalPdf(webView, uri, widget.initialUri),
+      ),
+    );
+    _reviewRoute = route;
     try {
-      await Navigator.of(context).push<void>(
-        MaterialPageRoute(
-          builder: (_) => ReviewDocumentPage(
-            language: widget.language,
-            loadDocument: () =>
-                fetchApprovalPdf(webView, uri, widget.initialUri),
-          ),
-        ),
-      );
+      await Navigator.of(context).push(route);
     } finally {
-      _reviewOpen = false;
+      _reviewRoute = null;
     }
   }
 
@@ -270,7 +269,7 @@ class _UaePassWebViewPageState<T extends Object>
     _finish(widget.failure);
   }
 
-  Future<void> _resumeAuthentication(String callback) async {
+  Future<void> _handleAuthenticationCallback(String callback) async {
     final handoff = _pendingHandoff;
     final webView = _webView;
     if (handoff == null || webView == null || _activeRoute == null) return;
@@ -317,6 +316,8 @@ class _UaePassWebViewPageState<T extends Object>
     _finished = true;
     _pendingHandoff = null;
     final navigator = Navigator.of(context);
+    final review = _reviewRoute;
+    if (review != null && review.isActive) navigator.removeRoute(review);
     if (route.isCurrent) {
       navigator.pop(result);
     } else {

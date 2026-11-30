@@ -33,6 +33,11 @@ export interface UaePassToken {
 export interface UaePassClient {
   exchangeAuthorizationCode(code: string): Promise<UaePassToken>;
   getUserInfo(accessToken: string): Promise<UaePassUserInfo>;
+  /**
+   * Exchanges a single-use authorization code and fetches the user's profile.
+   * If profile lookup needs retries, use exchangeAuthorizationCode() once up front,
+   * retain its access token, and retry only getUserInfo() while the token is valid.
+   */
   getUserInfoFromCode(code: string): Promise<UaePassUserInfo>;
 }
 

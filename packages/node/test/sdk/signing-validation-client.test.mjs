@@ -65,7 +65,9 @@ function mockGateway(t, updateXml = updateResponse(), verificationXml = verifica
 test('sends the documented SOAP requests and returns the updated PDF and signer evidence', async (t) => {
   const fetch = mockGateway(t);
   const validation = createUaePassSigningValidationClient(config);
-  const updatedPdf = await validation.applyLongTermValidation(pdf, signatureFieldName);
+  const storage = new Uint8Array(pdf.length + 2);
+  storage.set(pdf, 1);
+  const updatedPdf = await validation.applyLongTermValidation(storage.subarray(1, -1), signatureFieldName);
   assert.deepEqual(updatedPdf, finalPdf);
   assert.deepEqual(await validation.verifySignedPdf(updatedPdf), {
     signatureFieldName, signerSubject: expectedSigner,
