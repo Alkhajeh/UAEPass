@@ -57,40 +57,22 @@ async function writeSignedPdf(directory, pdf) {
 // Provider statuses that mean the process was never created.
 const rejectedBeforeCreation = new Set([400, 403, 413, 415, 422]);
 
-export function createSigningJobs({ signingClient, validationClient, pdf, directory }) {
-  async function getToken(job) {
-    if (!job.token || Date.now() >= job.token.validUntil) {
-      const { accessToken, expiresInSeconds } = await signingClient.getAccessToken();
-      job.token = { accessToken, validUntil: Date.now() + Math.max(0, expiresInSeconds - 15) * 1000 };
-    }
-    return job.token.accessToken;
-  }
-
-  async function withSigningToken(job, action) {
-    try {
-      return await action(await getToken(job));
-    } catch (error) {
-      if (error?.code !== 'invalid_token') throw error;
-      job.token = undefined;
-      return action(await getToken(job));
-    }
-  }
-
+export function createSigningJobs({ createSigningClient, validationClient, pdf, directory }) {
   /** Deletes the provider copy of the process. Leaves `cleanupPending` set on failure. */
   async function cleanup(job) {
     try {
-      await withSigningToken(job, (token) => signingClient.deleteProcess(job.process.processId, token));
+      await job.signingClient.deleteProcess(job.process.processId);
     } catch (error) {
       // A previous attempt may have succeeded before the response was lost.
-      if (error?.status !== 404) return;
+      if (error?.operation !== 'delete' || error.status !== 404) return;
     }
     job.cleanupPending = false;
-    job.token = undefined;
+    job.signingClient = undefined;
   }
 
   async function finalize(owner, job) {
     try {
-      const signed = await withSigningToken(job, (token) => signingClient.downloadSignedPdf(job.process.documentId, token));
+      const signed = await job.signingClient.downloadSignedPdf(job.process.documentId);
       const expectedIdn = owner.profile.idn;
       const { pdf: finalizedPdf } = await validationClient.finalizeSignedPdf(signed, {
         expectedSignatureFieldName: sampleDocument.signatureField.name,
@@ -105,7 +87,7 @@ export function createSigningJobs({ signingClient, validationClient, pdf, direct
       if (error instanceof UaePassSigningValidationError &&
           (error.code === 'signer_unverified' || error.code === 'verification_failed')) {
         job.state = error.code === 'signer_unverified' ? 'signer-unverified' : 'signature-unverified';
-        job.token = undefined;
+        job.signingClient = undefined;
       } else {
         job.finalizationFailed = true;
       }
@@ -122,7 +104,7 @@ export function createSigningJobs({ signingClient, validationClient, pdf, direct
       if (job.state === 'awaiting') {
         let result;
         try {
-          result = await withSigningToken(job, (token) => signingClient.getProcessResult(job.process.processId, token));
+          result = await job.signingClient.getProcessResult(job.process.processId);
         } catch {
           job.resultUnavailable = true;
           return;
@@ -130,7 +112,7 @@ export function createSigningJobs({ signingClient, validationClient, pdf, direct
         job.resultUnavailable = false;
         if (result.status !== 'finished') {
           job.state = result.status === 'canceled' ? 'canceled' : 'failed';
-          job.token = undefined;
+          job.signingClient = undefined;
           return;
         }
         job.state = 'approved';
@@ -150,31 +132,23 @@ export function createSigningJobs({ signingClient, validationClient, pdf, direct
     const job = { id, surface, state: 'starting', busy: true };
     owner.job = job;
     try {
-      let token;
-      try {
-        token = await getToken(job);
-      } catch {
-        job.state = 'start-failed';
-        return job;
-      }
-      try {
-        job.process = await signingClient.createProcess({
-          ...sampleDocument,
-          pdf,
-          locale: owner.locale,
-          ...(owner.signatureLevel ? { signatureLevel: owner.signatureLevel } : {}),
-        }, token);
-      } catch (error) {
-        const neverCreated = error?.code === 'invalid_token' ||
-          (error?.code === 'rejected' && rejectedBeforeCreation.has(error.status));
-        job.state = neverCreated ? 'start-failed' : 'start-uncertain';
-        return job;
-      }
+      job.signingClient = createSigningClient();
+      job.process = await job.signingClient.createProcess({
+        ...sampleDocument,
+        pdf,
+        locale: owner.locale,
+        ...(owner.signatureLevel ? { signatureLevel: owner.signatureLevel } : {}),
+      });
       job.state = 'awaiting';
-      return job;
+    } catch (error) {
+      const neverCreated = error?.operation === 'token' || error?.code === 'invalid_token' ||
+        (error?.code === 'rejected' && rejectedBeforeCreation.has(error.status));
+      job.state = neverCreated ? 'start-failed' : 'start-uncertain';
+      job.signingClient = undefined;
     } finally {
       job.busy = false;
     }
+    return job;
   }
 
   return { start, complete, cleanup };

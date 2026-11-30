@@ -8,6 +8,7 @@ import {
   createUaePassSigningValidationClient,
   UaePassError,
   UaePassSignatureAppearance,
+  UaePassSigningError,
   UaePassSigningValidationError,
 } from '@alkhajeh/uaepass-server';
 import { createExampleServer } from '../../example/server.mjs';
@@ -33,7 +34,6 @@ async function listen(t, overrides = {}) {
     ...overrides.exchangeClient,
   };
   const signingClient = {
-    getAccessToken: t.mock.fn(async () => ({ accessToken: 'fixture-token', expiresInSeconds: 600 })),
     createProcess: t.mock.fn(async () => ({
       processId: 'fixture-process', documentId: 'fixture-pdf', approvalUrl,
     })),
@@ -49,7 +49,7 @@ async function listen(t, overrides = {}) {
     return finalized;
   }));
   const server = await createExampleServer({
-    authClient, exchangeClient, signingClient, validationClient: { finalizeSignedPdf },
+    authClient, exchangeClient, createSigningClient: () => signingClient, validationClient: { finalizeSignedPdf },
     clientId: 'fixture-client', origin,
   });
   server.listen(0, '127.0.0.1');
@@ -117,7 +117,7 @@ test('signing requires its own one-time authorization and an expiring transactio
   const missing = await start(transactionHeaders);
   assert.equal(missing.status, 404);
   assert.deepEqual(JSON.parse(missing.body), { error: 'authorization_required' });
-  assert.equal(signingClient.getAccessToken.mock.callCount(), 0);
+  assert.equal(signingClient.createProcess.mock.callCount(), 0);
 
   const { promise, resolve } = Promise.withResolvers();
   const { promise: entered, resolve: enter } = Promise.withResolvers();
@@ -245,7 +245,7 @@ test('Flutter can request advanced signing and the transaction keeps its selecte
   assert.equal((await send(firstTransaction + '?level=other', options)).status, 400);
   assert.equal((await send(firstTransaction + '?level=advanced&level=qualified', options)).status, 400);
   assert.equal((await send(firstTransaction + '?level=qualified', options)).status, 403);
-  assert.equal(signingClient.getAccessToken.mock.callCount(), 0);
+  assert.equal(signingClient.createProcess.mock.callCount(), 0);
 
   const advanced = await send(secondTransaction + '?level=advanced',
     appRequest('PUT', otherTransactionHeaders, { code: 'advanced-code' }));
@@ -494,11 +494,11 @@ test('the signing demo confirms the provider result and publishes only the final
 
   const started = await start(send, owner);
   assert.equal(started.headers.location, approvalUrl);
-  const [[input, token]] = signingClient.createProcess.mock.calls.map(({ arguments: args }) => args);
+  const [[input]] = signingClient.createProcess.mock.calls.map(({ arguments: args }) => args);
   assert.deepEqual(Buffer.from(input.pdf), review.body);
   assert.equal(input.locale, 'en');
   assert.equal(input.signatureField.appearance, UaePassSignatureAppearance.SignerAndDateTime);
-  assert.equal(token, 'fixture-token');
+  assert.equal(signingClient.createProcess.mock.calls[0].arguments.length, 1);
 
   await finish(send, other);
   await finish(send, owner, 'wrong-process');
@@ -506,8 +506,8 @@ test('the signing demo confirms the provider result and publishes only the final
 
   const returned = await finish(send, owner, 'fixture-process', 'canceled');
   assert.equal(returned.headers.location, '/signing');
-  assert.deepEqual(signingClient.getProcessResult.mock.calls[0].arguments, ['fixture-process', 'fixture-token']);
-  assert.deepEqual(signingClient.downloadSignedPdf.mock.calls[0].arguments, ['fixture-pdf', 'fixture-token']);
+  assert.deepEqual(signingClient.getProcessResult.mock.calls[0].arguments, ['fixture-process']);
+  assert.deepEqual(signingClient.downloadSignedPdf.mock.calls[0].arguments, ['fixture-pdf']);
   const [signedPdf, options] = finalizeSignedPdf.mock.calls[0].arguments;
   assert.deepEqual(signedPdf, unverifiedPdf);
   assert.equal(options.expectedSignatureFieldName, input.signatureField.name);
@@ -597,7 +597,6 @@ test('the signing demo blocks an ineligible signer and honors a provider cancell
   });
   const { authenticatedCookie: ineligible } = await signIn(send, 'fixture-ineligible');
   await start(send, ineligible);
-  assert.equal(signingClient.getAccessToken.mock.callCount(), 0);
   assert.equal(signingClient.createProcess.mock.callCount(), 0);
 
   const { authenticatedCookie: owner } = await signIn(send);
@@ -729,22 +728,15 @@ test('the signing demo coalesces overlapping result checks for the same process'
   assert.deepEqual((await download(send, owner)).body, verifiedPdf);
 });
 
-test('the signing demo renews a rejected token during result lookup', { timeout: 5000 }, async (t) => {
-  let issued = 0;
-  const getAccessToken = t.mock.fn(async () => ({ accessToken: 'fixture-token-' + ++issued, expiresInSeconds: 600 }));
-  const getProcessResult = t.mock.fn(async (_processId, token) => {
-    if (token === 'fixture-token-1') throw Object.assign(new Error('Rejected token'), { code: 'invalid_token' });
-    return { status: 'finished' };
-  });
-  const { send, signingClient } = await listen(t, { signingClient: { getAccessToken, getProcessResult } });
+test('the signing demo can start again after service token acquisition fails', async (t) => {
+  const createProcess = t.mock.fn(async () => ({ processId: 'fixture-process', documentId: 'fixture-pdf', approvalUrl }));
+  createProcess.mock.mockImplementationOnce(async () => { throw new UaePassSigningError('timeout', 'token'); });
+  const { send } = await listen(t, { signingClient: { createProcess } });
   const { authenticatedCookie } = await signIn(send);
-
   await start(send, authenticatedCookie);
+  await start(send, authenticatedCookie);
+  assert.equal(createProcess.mock.callCount(), 2);
   await finish(send, authenticatedCookie);
-  assert.equal(getAccessToken.mock.callCount(), 2);
-  assert.deepEqual(getProcessResult.mock.calls.map(({ arguments: args }) => args[1]),
-    ['fixture-token-1', 'fixture-token-2']);
-  assert.deepEqual(signingClient.deleteProcess.mock.calls[0].arguments, ['fixture-process', 'fixture-token-2']);
   assert.deepEqual((await download(send, authenticatedCookie)).body, verifiedPdf);
 });
 

@@ -27,7 +27,6 @@ export type {
   UaePassSigningProcess,
   UaePassSigningResult,
   UaePassSigningStatus,
-  UaePassSigningToken,
 } from './signing/client.js';
 export { createUaePassSigningValidationClient, UaePassSigningValidationError } from './signing/validation-client.js';
 export type {

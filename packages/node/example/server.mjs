@@ -28,7 +28,7 @@ const signatureLevels = new Set(Object.values(UaePassSignatureLevel));
  *   Exchanges codes from the browser demo's own sign-in.
  * @param {{ getUserInfoFromCode(code: string): Promise<object> }} options.exchangeClient
  *   Exchanges codes sent by the Flutter example, using the Flutter redirect URI.
- * @param {object} options.signingClient From `createUaePassSigningClient()`.
+ * @param {Function} options.createSigningClient Creates a signing client for one transaction.
  * @param {object} options.validationClient From `createUaePassSigningValidationClient()`.
  * @param {string} options.clientId The public client ID used to start browser sign-in.
  * @param {string} [options.origin] The browser origin, `http://localhost:<port>`.
@@ -36,7 +36,7 @@ const signatureLevels = new Set(Object.values(UaePassSignatureLevel));
  *   Called with unexpected failures. Log only sanitized fields, never codes or tokens.
  */
 export async function createExampleServer({
-  authClient, exchangeClient, signingClient, validationClient, clientId, origin = defaultOrigin,
+  authClient, exchangeClient, createSigningClient, validationClient, clientId, origin = defaultOrigin,
   onError = () => {},
 }) {
   const base = new URL(origin);
@@ -45,7 +45,7 @@ export async function createExampleServer({
   }
   const pdf = await readFile(new URL('./staging-test.pdf', import.meta.url));
   const directory = await mkdtemp(join(tmpdir(), 'uaepass-demo-signing-'));
-  const jobs = createSigningJobs({ signingClient, validationClient, pdf, directory });
+  const jobs = createSigningJobs({ createSigningClient, validationClient, pdf, directory });
   const sessions = new ExpiringStore({ cleanup: jobs.cleanup });
   const appTransactions = new ExpiringStore({ cleanup: jobs.cleanup });
 

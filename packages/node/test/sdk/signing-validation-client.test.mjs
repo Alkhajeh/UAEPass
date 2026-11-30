@@ -125,6 +125,9 @@ test('downloads, finalizes, and verifies a PDF that grows beyond the original up
   const documentId = 'dc_fixture';
   const approvalUrl = `${origin}${signingPath}/ui?signerProcessId=${processId}`;
   const fetch = t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (url.pathname === '/trustedx-authserver/oauth/main-as/token') {
+      return Response.json({ access_token: 'fixture-signing-token', token_type: 'Bearer', expires_in: 600 });
+    }
     if (url.pathname.endsWith('/signer_processes')) {
       assert.equal(init.body.get('document').size, originalPdf.byteLength);
       return Response.json({
@@ -151,12 +154,11 @@ test('downloads, finalizes, and verifies a PDF that grows beyond the original up
 
   const signing = createUaePassSigningClient({ ...config, finishCallbackUrl: 'https://example.test/signing' });
   const validation = createUaePassSigningValidationClient(config);
-  const accessToken = 'fixture-signing-token';
   const process = await signing.createProcess({
     pdf: originalPdf, filename: 'fixture.pdf', signatureField: { name: signatureFieldName },
-  }, accessToken);
-  assert.deepEqual(await signing.getProcessResult(process.processId, accessToken), { status: 'finished' });
-  const downloaded = await signing.downloadSignedPdf(process.documentId, accessToken);
+  });
+  assert.deepEqual(await signing.getProcessResult(process.processId), { status: 'finished' });
+  const downloaded = await signing.downloadSignedPdf(process.documentId);
   assert.equal(Buffer.compare(downloaded, signedPdf), 0);
   const finalized = await validation.finalizeSignedPdf(downloaded, {
     expectedSignatureFieldName: signatureFieldName,
@@ -164,8 +166,8 @@ test('downloads, finalizes, and verifies a PDF that grows beyond the original up
   });
   assert.equal(Buffer.compare(finalized.pdf, ltvPdf), 0);
   assert.deepEqual(finalized.signature, { signatureFieldName, signerSubject: expectedSigner });
-  assert.equal(fetch.mock.callCount(), 5);
-  assert.deepEqual(timeout.mock.calls.map(({ arguments: [ms] }) => ms), [60_000, 15_000, 60_000, 60_000, 60_000]);
+  assert.equal(fetch.mock.callCount(), 6);
+  assert.deepEqual(timeout.mock.calls.map(({ arguments: [ms] }) => ms), [15_000, 60_000, 15_000, 60_000, 60_000, 60_000]);
 });
 
 test('a legacy gatewayUrl field cannot change the destination of SOAP requests', async (t) => {

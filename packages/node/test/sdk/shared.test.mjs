@@ -32,9 +32,9 @@ const createInput = { pdf, filename: 'document.pdf', signatureField: { name: 'Si
 const calls = {
   'auth token': () => createUaePassClient(authConfig).exchangeAuthorizationCode('code'),
   'auth userinfo': () => createUaePassClient(authConfig).getUserInfo(accessToken),
-  'signing token': () => createUaePassSigningClient(signingConfig).getAccessToken(),
-  'signing create': () => createUaePassSigningClient(signingConfig).createProcess(createInput, accessToken),
-  'signing result': () => createUaePassSigningClient(signingConfig).getProcessResult('sp_1', accessToken),
+  'signing token': () => createUaePassSigningClient(signingConfig).getProcessResult('sp_1'),
+  'signing create': () => createUaePassSigningClient(signingConfig).createProcess(createInput),
+  'signing result': () => createUaePassSigningClient(signingConfig).getProcessResult('sp_1'),
   'validation verify': () => createUaePassSigningValidationClient(validationConfig).verifySignedPdf(pdf),
 };
 
@@ -73,9 +73,13 @@ test('maps unexpected provider statuses consistently across clients', async (t) 
     [200, { 'signing create': 'invalid_response' }],
   ];
   for (const [status, codes] of expectations) {
-    fetch.mock.mockImplementation(async () =>
-      new Response(null, { status, headers: status === 302 ? { Location: '/' } : {} }));
     for (const [name, code] of Object.entries(codes)) {
+      fetch.mock.mockImplementation(async (url) => {
+        if (url.pathname === '/trustedx-authserver/oauth/main-as/token' && name !== 'signing token') {
+          return Response.json({ token_type: 'Bearer', access_token: accessToken, expires_in: 600 });
+        }
+        return new Response(null, { status, headers: status === 302 ? { Location: '/' } : {} });
+      });
       await assert.rejects(calls[name](), (error) => {
         assert.ok(error instanceof UaePassBaseError, name);
         assert.equal(error.code, code, `${name} ${status}`);
@@ -110,7 +114,7 @@ test('reports a timeout that happens while reading the response body', async (t)
 test('reads the global fetch when a request is sent', async (t) => {
   const client = createUaePassSigningClient(signingConfig);
   const fetch = t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 503 }));
-  await assert.rejects(client.getAccessToken(), { code: 'unavailable' });
+  await assert.rejects(client.getProcessResult('sp_1'), { code: 'unavailable' });
   assert.equal(fetch.mock.callCount(), 1);
 });
 
