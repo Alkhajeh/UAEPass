@@ -1,4 +1,4 @@
-## Unreleased
+## 0.2.2
 
 - Add `UaePassBaseError`, which `UaePassError`, `UaePassSigningError`, and `UaePassSigningValidationError` now extend.
 - Export the `UaePassEnvironment` type, and types for `UaePassUserType`, `UaePassProfileType`, and `UaePassGender`.

@@ -1,4 +1,4 @@
-## Unreleased
+## 0.2.2
 
 - Preserve a newer web sign-in attempt when a callback from an earlier attempt arrives.
 - Cancel mobile authorization if the user leaves the initiating screen during setup.
