@@ -7,7 +7,6 @@ import {
   classifyStatus,
   discardBody,
   documentTransferTimeoutMs,
-  isBearerToken,
   isBearerTokenResponse,
   isNonemptyString,
   isPdf,
@@ -40,11 +39,6 @@ export interface UaePassSigningConfig {
   readonly finishCallbackUrl: string;
   /** Maximum size in bytes of the original PDF passed to createProcess(). Defaults to 10 MiB and can be set up to 20 MiB. */
   readonly maxUploadPdfBytes?: number;
-}
-
-export interface UaePassSigningToken {
-  readonly accessToken: string;
-  readonly expiresInSeconds: number;
 }
 
 export const UaePassSignatureLevel = {
@@ -108,14 +102,10 @@ export interface UaePassSigningResult {
 }
 
 export interface UaePassSigningClient {
-  getAccessToken(): Promise<UaePassSigningToken>;
-  createProcess(
-    input: UaePassCreateSigningProcessInput,
-    accessToken: string,
-  ): Promise<UaePassSigningProcess>;
-  getProcessResult(processId: string, accessToken: string): Promise<UaePassSigningResult>;
-  downloadSignedPdf(documentId: string, accessToken: string): Promise<Uint8Array>;
-  deleteProcess(processId: string, accessToken: string): Promise<void>;
+  createProcess(input: UaePassCreateSigningProcessInput): Promise<UaePassSigningProcess>;
+  getProcessResult(processId: string): Promise<UaePassSigningResult>;
+  downloadSignedPdf(documentId: string): Promise<Uint8Array>;
+  deleteProcess(processId: string): Promise<void>;
 }
 
 const errorMessages = {
@@ -187,11 +177,6 @@ function parseSigningProcess(data: unknown, origin: string): UaePassSigningProce
   const documentId = parseDocumentId(data.documents[0], origin);
   if (!documentId) return undefined;
   return { processId: data.id, documentId, approvalUrl: approvalUrl.href };
-}
-
-function bearerHeader(accessToken: string): string {
-  if (!isBearerToken(accessToken)) throw new TypeError('Provide a valid UAE PASS signing token.');
-  return `Bearer ${accessToken}`;
 }
 
 async function request(
@@ -292,6 +277,7 @@ function createProcessForm(
   return form;
 }
 
+/** Create a client for one signing transaction. Its service token is managed in memory. */
 export function createUaePassSigningClient(config: UaePassSigningConfig): UaePassSigningClient {
   const { environment, clientId, clientSecret, finishCallbackUrl, maxUploadPdfBytes = defaultMaxUploadPdfBytes } = config;
   assertEnvironment(environment);
@@ -310,25 +296,58 @@ export function createUaePassSigningClient(config: UaePassSigningConfig): UaePas
   const origin = origins[environment];
   const basic = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
 
-  return {
-    async getAccessToken() {
-      const url = new URL('/trustedx-authserver/oauth/main-as/token', origin);
-      url.search = new URLSearchParams({ grant_type: 'client_credentials', scope }).toString();
-      const result = await request('token', url, {
-        method: 'POST',
-        headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'text/plain' },
-      }, 200);
-      const data = await readBody('token', result, readProviderJson);
-      if (!isBearerTokenResponse(data)) {
-        throw new UaePassSigningError('invalid_response', 'token', result.response.status);
-      }
-      return { accessToken: data.access_token, expiresInSeconds: data.expires_in };
-    },
+  type SigningToken = { value: string; reuseUntil: number };
+  let cachedToken: SigningToken | undefined;
+  let pendingToken: Promise<SigningToken> | undefined;
 
-    async createProcess(input, accessToken) {
-      const result = await request('create', new URL(processPath, origin), {
+  async function acquireToken(): Promise<SigningToken> {
+    const startedAt = Date.now();
+    const url = new URL('/trustedx-authserver/oauth/main-as/token', origin);
+    url.search = new URLSearchParams({ grant_type: 'client_credentials', scope }).toString();
+    const result = await request('token', url, {
+      method: 'POST',
+      headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'text/plain' },
+    }, 200);
+    const data = await readBody('token', result, readProviderJson);
+    if (!isBearerTokenResponse(data)) {
+      throw new UaePassSigningError('invalid_response', 'token', result.response.status);
+    }
+    cachedToken = { value: data.access_token, reuseUntil: startedAt + (data.expires_in - 15) * 1000 };
+    return cachedToken;
+  }
+
+  function tokenForRequest() {
+    if (cachedToken && Date.now() < cachedToken.reuseUntil) return cachedToken;
+    pendingToken ??= acquireToken().finally(() => { pendingToken = undefined; });
+    return pendingToken;
+  }
+
+  async function signingRequest(
+    operation: Exclude<UaePassSigningOperation, 'token'>,
+    url: URL,
+    init: { method: string; headers?: Record<string, string>; body?: FormData },
+    expectedStatus: number,
+  ) {
+    for (let attempt = 0; ; attempt++) {
+      const token = await tokenForRequest();
+      try {
+        return await request(operation, url, {
+          ...init, headers: { ...init.headers, Authorization: `Bearer ${token.value}` },
+        }, expectedStatus);
+      } catch (error) {
+        if (!(error instanceof UaePassSigningError) || error.code !== 'invalid_token') throw error;
+        // A late rejection of an older token must not invalidate its replacement.
+        if (cachedToken === token) cachedToken = undefined;
+        if (operation === 'create' || attempt > 0) throw error;
+      }
+    }
+  }
+
+  return {
+    async createProcess(input) {
+      const result = await signingRequest('create', new URL(processPath, origin), {
         method: 'POST',
-        headers: { Authorization: bearerHeader(accessToken), 'Cache-Control': 'no-cache' },
+        headers: { 'Cache-Control': 'no-cache' },
         body: createProcessForm(input, finishCallbackUrl, maxUploadPdfBytes),
       }, 201);
       const data = await readBody('create', result, readProviderJson);
@@ -337,11 +356,10 @@ export function createUaePassSigningClient(config: UaePassSigningConfig): UaePas
       return process;
     },
 
-    async getProcessResult(processId, accessToken) {
+    async getProcessResult(processId) {
       if (!isId(processId)) throw new TypeError('Provide a valid UAE PASS signing process ID.');
-      const result = await request('result', new URL(`${processPath}/${processId}/result`, origin), {
+      const result = await signingRequest('result', new URL(`${processPath}/${processId}/result`, origin), {
         method: 'GET',
-        headers: { Authorization: bearerHeader(accessToken) },
       }, 200);
       const data = await readBody('result', result, readProviderJson);
       if (!isRecord(data) || !isSigningStatus(data.status)) {
@@ -350,11 +368,11 @@ export function createUaePassSigningClient(config: UaePassSigningConfig): UaePas
       return { status: data.status };
     },
 
-    async downloadSignedPdf(documentId, accessToken) {
+    async downloadSignedPdf(documentId) {
       if (!isId(documentId)) throw new TypeError('Provide a valid UAE PASS signing document ID.');
-      const result = await request('download', new URL(`${documentsPath}/${documentId}/content`, origin), {
+      const result = await signingRequest('download', new URL(`${documentsPath}/${documentId}/content`, origin), {
         method: 'GET',
-        headers: { Authorization: bearerHeader(accessToken), Accept: pdfType },
+        headers: { Accept: pdfType },
       }, 200);
       if (mediaType(result.response) !== pdfType) {
         discardBody(result.response);
@@ -365,11 +383,10 @@ export function createUaePassSigningClient(config: UaePassSigningConfig): UaePas
       return bytes;
     },
 
-    async deleteProcess(processId, accessToken) {
+    async deleteProcess(processId) {
       if (!isId(processId)) throw new TypeError('Provide a valid UAE PASS signing process ID.');
-      await request('delete', new URL(`${processPath}/${processId}`, origin), {
+      await signingRequest('delete', new URL(`${processPath}/${processId}`, origin), {
         method: 'DELETE',
-        headers: { Authorization: bearerHeader(accessToken) },
       }, 204);
     },
   };

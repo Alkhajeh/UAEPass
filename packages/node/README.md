@@ -45,13 +45,13 @@ To manage the exchange and profile fetch separately, use `exchangeAuthorizationC
 
 Authenticate the signer through UAE PASS, check eligibility for the selected signature level, and let them review the exact version of the PDF they will sign. Use the identity mapping approved by UAE PASS to bind the expected signer to the transaction. [UAE PASS signing guide](https://docs.uaepass.ae/feature-guides/signature-integration-guide/digital-signature-single-document/signing-guide)
 
-1. Call `getAccessToken()` and `createProcess()`, then open the returned `approvalUrl`.
+1. Call `createProcess()`, then open the returned `approvalUrl`.
 2. After the approval return, call `getProcessResult()`. Once the result is `finished`, call `downloadSignedPdf()` and `finalizeSignedPdf()`.
 3. Save the verified PDF, then call `deleteProcess()` to remove the provider copy.
 
 ### Start signing
 
-Pass the source PDF as a `Uint8Array` (`documentBytes` below). The signing token comes from the signing client and can be reused while valid.
+Pass the source PDF as a `Uint8Array` (`documentBytes` below). Create one signing client for the transaction. On its first operation it obtains a service access token using the configured signing credentials. It reuses that token in memory and renews it as needed. If another server instance resumes the transaction, create a fresh client with the same configuration and use the saved process and document IDs.
 
 `createProcess()` accepts original PDFs up to **10 MiB** by default. Set `maxUploadPdfBytes` on `createUaePassSigningClient()` to change this limit, up to **20 MiB** (`20 * 1024 * 1024` bytes). This leaves room for the signature and the Base64 encoding used by the UAE PASS LTV and verification APIs.
 
@@ -66,12 +66,11 @@ const signing = createUaePassSigningClient({
 });
 
 const signatureFieldName = 'Sign1';
-const { accessToken } = await signing.getAccessToken();
 const { processId, documentId, approvalUrl } = await signing.createProcess({
   pdf: documentBytes,
   filename: 'agreement.pdf',
   signatureField: { name: signatureFieldName },
-}, accessToken);
+});
 ```
 
 Before opening `approvalUrl`, save `processId`, `documentId`, and `signatureFieldName` with the authenticated account, expected signer, and document version in your application's transaction store.
@@ -98,11 +97,10 @@ const validation = createUaePassSigningValidationClient({
   clientSecret: config.validationClientSecret,
 });
 
-const { accessToken: signingAccessToken } = await signing.getAccessToken();
-const { status } = await signing.getProcessResult(transaction.processId, signingAccessToken);
+const { status } = await signing.getProcessResult(transaction.processId);
 
 if (status === 'finished') {
-  const signedPdf = await signing.downloadSignedPdf(transaction.documentId, signingAccessToken);
+  const signedPdf = await signing.downloadSignedPdf(transaction.documentId);
   const { pdf: finalPdf } = await validation.finalizeSignedPdf(signedPdf, {
     expectedSignatureFieldName: transaction.signatureFieldName,
     matchSigner: (signerSubject) =>
@@ -110,7 +108,7 @@ if (status === 'finished') {
   });
 
   await saveVerifiedPdf(transaction, finalPdf);
-  await signing.deleteProcess(transaction.processId, signingAccessToken);
+  await signing.deleteProcess(transaction.processId);
 }
 ```
 
@@ -150,7 +148,7 @@ If you expect a particular signer, require the returned subject to match that id
 
 - The upload limit applies to the original PDF only. The SDK buffers up to **32 MiB** for the signed PDF download and **48 MiB** for the full LTV response, including Base64 and SOAP overhead. LTV and verification accept PDFs up to **36 MiB**, which covers every PDF the SDK can return from either response.
 - Handle `UaePassError` for sign-in, `UaePassSigningError` for signing, and `UaePassSigningValidationError` for validation. All three extend `UaePassBaseError`, so one `instanceof UaePassBaseError` check catches any of them. Use `code` and `operation` to distinguish a rejected signature or signer mismatch from a service timeout. Provider errors may include an HTTP `status`.
-- Refresh an expired signing token with `getAccessToken()`. If `createProcess()` times out, reconcile the attempt with UAE PASS before creating another process.
+- After a signing token is rejected, the client retries result, download, and delete requests once with a fresh token. The client sends each process creation request only once. A token acquisition failure (`operation === 'token'`) happens before the upload. If the upload itself times out (`operation === 'create'`), reconcile the attempt with UAE PASS before creating another process.
 - For resumable finalization, call `applyLongTermValidation()` and persist its output. Verify those exact bytes with `verifySignedPdf()` and check the expected signature field and signer before accepting the PDF.
 - Keep credentials and tokens on the server. Keep authorization codes, secrets, tokens, profile data, certificate subjects, and PDF bytes out of logs.
 

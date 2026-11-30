@@ -42,7 +42,7 @@ const server = await createExampleServer({
   clientId: authConfig.clientId,
   authClient: createUaePassClient({ ...authConfig, redirectUri: defaultOrigin + routes.callback }),
   exchangeClient: createUaePassClient({ ...authConfig, redirectUri: env.UAEPASS_REDIRECT_URI }),
-  signingClient: createUaePassSigningClient({ ...signingConfig, finishCallbackUrl: defaultOrigin + routes.finish }),
+  createSigningClient: () => createUaePassSigningClient({ ...signingConfig, finishCallbackUrl: defaultOrigin + routes.finish }),
   validationClient: createUaePassSigningValidationClient(signingConfig),
   onError: logError,
 });

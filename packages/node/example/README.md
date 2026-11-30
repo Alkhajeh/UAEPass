@@ -28,7 +28,7 @@ If using the code-exchange route, set `UAEPASS_REDIRECT_URI` in `example/.env` t
 
 The standalone browser demo uses Qualified signing. Use a staging UAE PASS SOP3 account with a verified Emirates ID and a qualified certificate. The demo signs a synthetic PDF on loopback and uses `SignerAndDateTime` in the reserved box on the last page. The visible stamp may include the staging Emirates ID number. [Create a qualified staging certificate](https://docs.uaepass.ae/quick-start-guide-uae-pass-staging-environment/upgrade-staging-uae-pass-account)
 
-The signing demo uses `UAEPASS_CLIENT_ID` and `UAEPASS_CLIENT_SECRET` for sign-in. It uses `UAEPASS_SIGNING_CLIENT_ID` and `UAEPASS_SIGNING_CLIENT_SECRET` for REST signing, LTV, and signature verification.
+The signing demo uses `UAEPASS_CLIENT_ID` and `UAEPASS_CLIENT_SECRET` for sign-in. It uses `UAEPASS_SIGNING_CLIENT_ID` and `UAEPASS_SIGNING_CLIENT_SECRET` for REST signing, LTV, and signature verification. Each signing job gets its own SDK client, which obtains and renews the signing service token internally.
 
 The signing flow uses `http://localhost:8787/signing/auth/callback` and `http://localhost:8787/signing/finish` for its callbacks. The SDK selects the standard staging gateway. The demo calls `finalizeSignedPdf()` with a staging matcher that compares the certificate subject's serial-number attribute to the authenticated profile's `idn`. Use the identity mapping UAE PASS approves for your production integration. [SOAP gateway documentation](https://docs.uaepass.ae/feature-guides/signature-integration-guide/digital-signature-single-document/verification-api-integration/integration-web-service-details)
 
