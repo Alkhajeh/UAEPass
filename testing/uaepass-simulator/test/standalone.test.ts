@@ -164,7 +164,9 @@ for (const [level, persona] of [['qualified', 'sop3'], ['advanced', 'sop2']] as 
     const consent = location(await acceptSigningReview(playground.send, review), consentPath, 302);
     assert.ok(consent.searchParams.get('iid'));
     assert.notEqual(consent.searchParams.get('iid'), id);
-    const consentPage = await (await playground.send(consent)).text();
+    const consentResponse = await playground.send(consent);
+    assert.equal(consentResponse.headers.get('Content-Security-Policy'), null);
+    const consentPage = await consentResponse.text();
     assert.doesNotMatch(consentPage, /Signing PIN/i);
     if (level === 'advanced') {
       assert.match(consentPage, /Waiting for approval/);

@@ -80,7 +80,7 @@ export function waitingContextError() {
 }
 
 export function createOutcomes(ctx: AuthConfig & AuthState, issueIdToken: ReturnType<typeof createOpenId>['issueIdToken']) {
-  const { clientId, identityOrigin, appOrigin, now, exchanges, forgetAuthorization } = ctx;
+  const { clientId, identityOrigin, now, exchanges, forgetAuthorization } = ctx;
   type ResumeRecord = {
     expiresAt: number;
     cancellation?: {
@@ -247,7 +247,7 @@ export function createOutcomes(ctx: AuthConfig & AuthState, issueIdToken: Return
   }
 
   function providerErrorPage(details: SafeHtml = noHtml) {
-    const response = page('Looks like something went wrong at our end.', details, appOrigin, 'login', { documentTitle: 'UAE PASS' });
+    const response = page('Looks like something went wrong at our end.', details, 'login', { documentTitle: 'UAE PASS' });
     response.headers.set('Content-Type', 'text/html;charset=UTF-8');
     response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     return response;

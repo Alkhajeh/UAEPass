@@ -74,7 +74,7 @@ export function createBrowserLogin(ctx: AuthContext) {
   ${hiddenFields({ iid })}
   <div class="actions"><button type="submit" ${submitter} value="${copy.loginValue}">${copy.loginValue}</button></div>
   ${hiddenFields(fields)}
-</form>`, authorization.appOrigin, 'login', { language, script: browserLoginScript, connectToSelf: true });
+</form>`, 'login', { language, script: browserLoginScript });
     browserPageHeaders(response);
     return response;
   }
@@ -89,7 +89,7 @@ export function createBrowserLogin(ctx: AuthContext) {
   ${hiddenFields({ iid })}
   <div class="actions"><button type="submit" name="${loginButton}" value="${copy.loginValue}">${copy.loginValue}</button></div>
   ${hiddenFields(fields)}
-</form>`, ctx.appOrigin, 'login', { language });
+</form>`, 'login', { language });
     browserPageHeaders(response);
     return response;
   }
@@ -120,7 +120,7 @@ export function createBrowserLogin(ctx: AuthContext) {
 </form>
 <form id="browser-cancel" method="post" action="${commonAuthPath}">
   ${hiddenFields(browserResumeFields(id, browserCancelFlag))}
-</form>`, authorization.appOrigin, 'approval', { language, script: browserPollingScript, connectToSelf: true });
+</form>`, 'approval', { language, script: browserPollingScript });
     browserPageHeaders(response);
     return response;
   }

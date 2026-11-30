@@ -61,7 +61,6 @@ export type LoginFields = {
 };
 
 interface AuthorizationBase {
-  appOrigin: string;
   nonce: string | undefined;
   returnState: { state?: string };
   scopes: string[];
@@ -146,7 +145,6 @@ export interface AuthConfig {
   clientSecret: string;
   redirectOrigins: ReadonlyMap<string, string>;
   logoutRedirectUris: ReadonlySet<string>;
-  appOrigin: string;
   origin: string;
   identityOrigin: string;
   now: () => number;
@@ -183,7 +181,6 @@ export interface Job {
   taskId: string;
   identityId: string;
   finishCallbackUrl: string;
-  appOrigin: string;
   level: SigningLevel | undefined;
   hasLabels: boolean;
   field: string;

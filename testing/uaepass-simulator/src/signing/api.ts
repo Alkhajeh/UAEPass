@@ -107,8 +107,7 @@ export function createSigningApi(ctx: SigningContext) {
       return Response.json({ error: 'ModelValidationException', error_details: { finish_callback_url: 'may not be null' } },
         { status: 400 });
     }
-    const appOrigin = typeof callback === 'string' ? finishCallbackOrigins.get(callback) : undefined;
-    if (typeof callback !== 'string' || appOrigin === undefined) return jsonError(400, 'invalid_request');
+    if (typeof callback !== 'string' || !finishCallbackOrigins.has(callback)) return jsonError(400, 'invalid_request');
 
     const labelList = prop(metadata, 'labels');
     const labels: unknown[] = Array.isArray(labelList) ? labelList : [];
@@ -134,7 +133,7 @@ export function createSigningApi(ctx: SigningContext) {
     const documentId = signingId();
     const locale = prop(prop(metadata, 'ui_locales'), '0') === 'ar_AE' ? 'ar-AE' : 'en-US';
     const job: Job = { id, documentId, documentSignerId: signingId(), taskId: randomUUID(), identityId: signingId(26),
-      finishCallbackUrl: callback, appOrigin,
+      finishCallbackUrl: callback,
       level, hasLabels: labels.length > 0, field, parameters,
       filename: document.name, originalPdf, locale, status: 'pending',
       policy, hasCrossReference: hasPdfCrossReference(originalPdf) };

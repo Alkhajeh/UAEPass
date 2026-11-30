@@ -42,7 +42,7 @@ export function createNative(ctx: AuthContext) {
     ];
   }
 
-  function nativeResumePage(appOrigin: string, language: SignInLanguage, submission: [string, string][]) {
+  function nativeResumePage(language: SignInLanguage, submission: [string, string][]) {
     const arabic = language === 'ar';
     const fields = joinHtml(submission.map(([name, value]) =>
       html`<input type="hidden" name="${name}" value="${value}">`), '\n');
@@ -50,7 +50,7 @@ export function createNative(ctx: AuthContext) {
       html`<form id="${nativeResumeFormId}" method="post" action="${commonAuthPath}">
 ${fields}
 <noscript><button>${arabic ? 'متابعة' : 'Continue'}</button></noscript>
-</form>`, appOrigin, 'standard', {
+</form>`, 'standard', {
         language, documentTitle: 'UAE PASS',
         script: `document.getElementById('${nativeResumeFormId}').submit();`,
       });
@@ -66,7 +66,7 @@ ${fields}
     if (id === undefined || !authorization) {
       if (id && status && singleValue(url.searchParams, 'relyingParty')) {
         const language = signInLanguage(url.searchParams.get('ui_locales'));
-        return nativeResumePage(ctx.appOrigin, language, nativeResumeFields(id, false, newViewState()));
+        return nativeResumePage(language, nativeResumeFields(id, false, newViewState()));
       }
       return waitingContextError();
     }
@@ -80,7 +80,7 @@ ${fields}
         return jsonError(400, 'invalid_request');
       }
       authorization.nativeViewState ??= newViewState();
-      return nativeResumePage(authorization.appOrigin, signInLanguage(locale),
+      return nativeResumePage(signInLanguage(locale),
         nativeResumeFields(id, status === 'failure', authorization.nativeViewState));
     }
 
@@ -97,8 +97,8 @@ ${fields}
 <p role="status">${arabic ? 'بانتظار التأكيد في تطبيق الهوية الرقمية' : 'Waiting for confirmation in the UAE PASS app'}</p>
 <p><a href="${appLink.href}" data-login-context="${context}">${arabic ? 'فتح تطبيق الهوية الرقمية' : 'Open the UAE PASS app'}</a></p>
 <p><a href="${nativeDecisionPath}?request=${id}">${arabic ? 'محاكاة استجابة التطبيق' : 'Simulate the app response'}</a></p>
-`, authorization.appOrigin, 'standard', {
-      language, connectToSelf: true, script: loginContextScript,
+`, 'standard', {
+      language, script: loginContextScript,
     });
     response.headers.set('Content-Type', 'text/html;charset=UTF-8');
     response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
@@ -121,7 +121,7 @@ ${fields}
     <button name="decision" value="approve">Approve</button>
     <button name="decision" value="decline">Decline</button>
   </div>
-</form>`, authorization.appOrigin);
+</form>`);
     }
     if (mediaType(request) !== 'application/x-www-form-urlencoded') {
       return jsonError(415, 'invalid_request');

@@ -110,7 +110,7 @@ async function nativeResumeForm(harness: Harness, resume: URL, pageCookie?: stri
   const html = await response.text();
   assert.match(html, /<form id="waitForAuthnForm" method="post" action="\/commonauth">/);
   assert.match(html, /document\.getElementById\('waitForAuthnForm'\)\.submit\(\)/);
-  assert.match(response.headers.get('content-security-policy') ?? '', /script-src 'sha256-[^']+'/);
+  assert.equal(response.headers.get('Content-Security-Policy'), null);
   const fields = new URLSearchParams();
   for (const [, name, value] of html.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)">/g)) {
     fields.append(name!, value!);

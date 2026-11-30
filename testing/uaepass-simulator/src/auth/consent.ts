@@ -68,7 +68,6 @@ export function createAuthorizationConsent(ctx: AuthContext) {
     const grant = consent && browserSession(request)?.id === consent.session.id ? consent.grant : undefined;
     const openId = url.pathname === oidcConsentPath;
     if (grant && grant.scopes.includes('openid') !== openId) return providerErrorPage();
-    const appOrigin = grant ? new URL(grant.redirectUri).origin : ctx.appOrigin;
     const requestedClaims = openId ? url.searchParams.get('requestedClaims') : null;
     const claims = [...(requestedClaims ?? '').matchAll(/(?:^|,)(\d+)_([^,]+)/g)];
     const fields = claims.length ? html`
@@ -87,7 +86,7 @@ ${openId && !claims.length ? html`<form method="post" action="${oauthAuthorizati
   ${hiddenFields({ sessionDataKeyConsent: id, consent: 'deny' })}
   <button type="button" name="approve" data-decision="approve">Allow</button>
   <button type="button" data-decision="deny">Deny</button>
-</form>`, appOrigin, 'login', { language: 'en-US', script: consentScript });
+</form>`, 'login', { language: 'en-US', script: consentScript });
     response.headers.set('Content-Type', 'text/html;charset=UTF-8');
     response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     return response;

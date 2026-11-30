@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { html, joinHtml, noHtml, type SafeHtml, trustedHtml } from './html.js';
 import { registrationStyle, style } from './styles.js';
@@ -27,18 +26,14 @@ export interface PageOptions {
   language?: string;
   documentTitle?: string;
   script?: string;
-  connectToSelf?: boolean;
 }
 
-/** Renders a simulator page. `appOrigin` is where its forms may submit. */
 export function page(
-  title: string, content: SafeHtml, appOrigin: string, layout: Layout = 'standard',
-  { language = 'en', documentTitle = `${title} | UAE PASS Simulator`, script, connectToSelf = false }: PageOptions = {},
+  title: string, content: SafeHtml, layout: Layout = 'standard',
+  { language = 'en', documentTitle = `${title} | UAE PASS Simulator`, script }: PageOptions = {},
 ): Response {
   const fingerprint = layout === 'standard' ? noHtml : fingerprintMark;
   const htmlLocale = language === 'ar' ? html`lang="ar" dir="rtl"` : html`lang="${language}"`;
-  const scriptPolicy = script ? ` script-src 'sha256-${createHash('sha256').update(script).digest('base64')}';` : '';
-  const connectPolicy = connectToSelf ? " connect-src 'self';" : '';
   const stylesheet = layout === 'registration' ? style + registrationStyle : style;
   const document = html`<!doctype html>
 <html ${htmlLocale}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -54,7 +49,6 @@ ${content}</main>${script ? html`<script>${trustedHtml(script)}</script>` : noHt
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
       'Referrer-Policy': 'no-referrer',
-      'Content-Security-Policy': `default-src 'none';${scriptPolicy}${connectPolicy} img-src 'self'; style-src 'unsafe-inline'; form-action 'self' ${appOrigin}; frame-ancestors 'none'; base-uri 'none'`,
     },
   });
 }
