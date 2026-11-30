@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import '../authorization/client.dart';
@@ -9,8 +11,8 @@ import 'branded_button.dart';
 /// Starts UAE PASS authorization and hands the result back to the app.
 ///
 /// All artwork choices start the same authorization flow. The button is
-/// disabled during authorization. The host owns the backend exchange and
-/// signed-in session.
+/// disabled during authorization and until [onResult] finishes. The host owns
+/// the backend exchange and signed-in session.
 ///
 /// For the sign-in and login wordings, a compact layout uses official logo-only
 /// artwork when there is insufficient space for the minimum text artwork size.
@@ -29,7 +31,9 @@ class UaePassSignInButton extends StatefulWidget {
   final UaePassClient client;
 
   /// Receives a grant, cancellation, or failure while the button is mounted.
-  final ValueChanged<UaePassResult<UaePassAuthorizationGrant>> onResult;
+  /// Return a future to keep the button disabled while handling the result.
+  final FutureOr<void> Function(UaePassResult<UaePassAuthorizationGrant>)
+  onResult;
 
   final UaePassSignInButtonContent content;
 
@@ -44,19 +48,18 @@ class UaePassSignInButton extends StatefulWidget {
 }
 
 class _UaePassSignInButtonState extends State<UaePassSignInButton> {
-  bool _authorizing = false;
+  bool _busy = false;
 
   Future<void> _authorize(Locale locale) async {
-    if (_authorizing || !widget.enabled) return;
-    setState(() => _authorizing = true);
+    if (_busy || !widget.enabled) return;
+    setState(() => _busy = true);
 
-    final UaePassResult<UaePassAuthorizationGrant> result;
     try {
-      result = await widget.client.authorize(context, locale: locale);
+      final result = await widget.client.authorize(context, locale: locale);
+      if (mounted) await widget.onResult(result);
     } finally {
-      if (mounted) setState(() => _authorizing = false);
+      if (mounted) setState(() => _busy = false);
     }
-    if (mounted) widget.onResult(result);
   }
 
   @override
@@ -68,17 +71,15 @@ class _UaePassSignInButtonState extends State<UaePassSignInButton> {
         : 'Signing in';
 
     return Semantics(
-      liveRegion: _authorizing,
-      value: _authorizing ? progress : null,
+      liveRegion: _busy,
+      value: _busy ? progress : null,
       child: BrandedButton(
         label: label ?? UaePassButtonLabel.signIn,
         icon: label == null,
         locale: locale,
         shape: widget.shape,
         style: widget.style,
-        onPressed: widget.enabled && !_authorizing
-            ? () => _authorize(locale)
-            : null,
+        onPressed: widget.enabled && !_busy ? () => _authorize(locale) : null,
       ),
     );
   }

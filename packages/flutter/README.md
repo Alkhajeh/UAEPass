@@ -100,7 +100,7 @@ These platform settings let the SDK receive the custom-scheme return and resume 
 
 ### 3. Add the button and handle the result
 
-Create one client for your integration and place `UaePassSignInButton` on your sign-in page. The button disables itself during UAE PASS authorization. Its `onResult` callback receives a typed grant, cancellation, or authorization failure.
+Create one client for your integration and place `UaePassSignInButton` on your sign-in page. Its `onResult` callback receives a typed grant, cancellation, or authorization failure. The button stays disabled during authorization and until the callback finishes. Return or await your backend exchange in the callback to keep the button disabled through sign-in.
 
 ```dart
 import 'package:flutter/widgets.dart';
