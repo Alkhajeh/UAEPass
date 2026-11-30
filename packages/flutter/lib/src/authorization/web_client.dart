@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/widgets.dart';
 
 import '../platform/browser.dart';
@@ -78,27 +79,36 @@ final class UaePassWebClient {
         return null;
       }
 
-      final String? attempt;
       try {
-        attempt = browser.readSession(_sessionKey);
+        final state = _pendingState(browser);
+        if (state == null || !listEquals(query?['state'], [state])) {
+          return _failure;
+        }
         browser.removeSession(_sessionKey);
+        return parseUaePassAuthorizationResult(current, redirect, state);
       } finally {
         browser.replaceUrl(redirect);
       }
-      if (attempt == null) return _failure;
-
-      final Object? data = jsonDecode(attempt);
-      if (data case {'state': final String state, 'startedAt': final int time}
-          when state.isNotEmpty) {
-        final age = DateTime.now().millisecondsSinceEpoch - time;
-        if (age >= 0 && age < _attemptLifetime.inMilliseconds) {
-          return parseUaePassAuthorizationResult(current, redirect, state);
-        }
-      }
-      return _failure;
     } catch (_) {
       return _failure;
     }
+  }
+
+  String? _pendingState(UaePassBrowser browser) {
+    final attempt = browser.readSession(_sessionKey);
+    if (attempt == null) return null;
+    try {
+      if (jsonDecode(attempt)
+          case {'state': final String state, 'startedAt': final int time}
+          when state.isNotEmpty) {
+        final age = DateTime.now().millisecondsSinceEpoch - time;
+        if (age >= 0 && age < _attemptLifetime.inMilliseconds) return state;
+      }
+    } on FormatException {
+      // Discard an unreadable attempt just like an expired one.
+    }
+    browser.removeSession(_sessionKey);
+    return null;
   }
 
   /// Completes a callback and exchanges its grant for an app-owned session.

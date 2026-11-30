@@ -1,3 +1,9 @@
+## 0.2.2
+
+- Preserve a newer web sign-in attempt when a callback from an earlier attempt arrives.
+- Cancel mobile authorization if the user leaves the initiating screen during setup.
+- Give each signing PDF review its own document cache key and close its viewer when approval ends.
+
 ## 0.2.1
 
 - Improve the README and pub.dev Example tab with a bilingual screenshot, minimal mobile and web sign-in examples, and clearer setup checklists.

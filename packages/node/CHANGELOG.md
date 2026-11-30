@@ -1,7 +1,8 @@
-## Unreleased
+## 0.2.2
 
 - Add `UaePassBaseError`, which `UaePassError`, `UaePassSigningError`, and `UaePassSigningValidationError` now extend.
 - Export the `UaePassEnvironment` type, and types for `UaePassUserType`, `UaePassProfileType`, and `UaePassGender`.
+- Reduce memory use during long-term validation and signature verification by avoiding an extra copy of the PDF before Base64 encoding.
 
 ## 0.2.1
 

@@ -207,6 +207,7 @@ function requestBody(
   const profile = operation === 'ltv'
     ? 'urn:safelayer:tws:dss:1.0:profiles:nonrep:1.0'
     : 'urn:safelayer:tws:dss:1.0:profiles:pdf:1.0:verify';
+  const encodedPdf = Buffer.from(pdf.buffer, pdf.byteOffset, pdf.byteLength).toString('base64');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <soap:Envelope xmlns:soap="${soap}" xmlns:wsse="${security}" xmlns:dss="${dss}" xmlns:css="${trustedX}">
   <soap:Header>
@@ -221,7 +222,7 @@ function requestBody(
     <dss:VerifyRequest Profile="${profile}">
       <dss:OptionalInputs>${optionalInputs}</dss:OptionalInputs>
       <dss:InputDocuments>
-        <dss:Document><dss:Base64Data MimeType="application/pdf">${Buffer.from(pdf).toString('base64')}</dss:Base64Data></dss:Document>
+        <dss:Document><dss:Base64Data MimeType="application/pdf">${encodedPdf}</dss:Base64Data></dss:Document>
       </dss:InputDocuments>
     </dss:VerifyRequest>
   </soap:Body>

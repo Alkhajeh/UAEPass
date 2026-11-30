@@ -168,20 +168,40 @@ void main() {
     expect(browser.location, redirect);
   });
 
-  test('starting again after Back replaces the pending state', () {
-    final first = start();
-    expect(client.completeAuthorization(), isNull);
-    final second = start();
-    expect(first, isNot(second));
-    expect(browser.session, hasLength(1));
-    browser.location = callback(
-      'code=fixture-code&state=${Uri.encodeQueryComponent(second)}',
-    );
-    expect(
-      client.completeAuthorization(),
-      isA<UaePassSuccess<UaePassAuthorizationGrant>>(),
-    );
-  });
+  test(
+    'a late callback after Back preserves the newer attempt for one exchange',
+    () async {
+      final first = Uri.encodeQueryComponent(start());
+      final second = Uri.encodeQueryComponent(start());
+      final exchangedCodes = <String>[];
+      Future<UaePassResult<void>> exchange(
+        UaePassAuthorizationGrant grant,
+      ) async {
+        exchangedCodes.add(grant.code);
+        return const UaePassSuccess(null);
+      }
+
+      browser.location = callback('code=old-code&state=$first');
+      expect(
+        await client.completeLogin(exchangeCode: exchange),
+        isA<UaePassFailure<void>>(),
+      );
+      expect(browser.location, redirect);
+      final current = callback('code=new-code&state=$second');
+      browser.location = current;
+      expect(
+        await client.completeLogin(exchangeCode: exchange),
+        isA<UaePassSuccess<void>>(),
+      );
+      browser.location = current;
+      expect(
+        await client.completeLogin(exchangeCode: exchange),
+        isA<UaePassFailure<void>>(),
+      );
+      expect(exchangedCodes, ['new-code']);
+      expect(browser.session, isEmpty);
+    },
+  );
 
   test('cancellation requires valid state and cleans the URL', () {
     final state = Uri.encodeQueryComponent(start());
@@ -197,16 +217,16 @@ void main() {
   });
 
   test('rejects missing, mismatched, duplicated, and malformed data', () async {
-    for (final makeQuery in <String Function(String)>[
-      (_) => 'code=fixture-code',
-      (_) => 'code=fixture-code&state=unrelated',
-      (state) => 'code=fixture-code&state=$state&state=$state',
-      (state) => 'code=fixture-code&code=other&state=$state',
-      (state) => 'code=fixture-code&error=access_denied&state=$state',
-      (state) => 'code=%FF&state=$state',
+    for (final (query, consumesAttempt) in const [
+      ('code=fixture-code', false),
+      ('code=fixture-code&state=unrelated', false),
+      ('code=fixture-code&state={state}&state={state}', false),
+      ('code=%FF&state={state}', false),
+      ('code=fixture-code&code=other&state={state}', true),
+      ('code=fixture-code&error=access_denied&state={state}', true),
     ]) {
       final state = Uri.encodeQueryComponent(start());
-      browser.location = callback(makeQuery(state));
+      browser.location = callback(query.replaceAll('{state}', state));
       var exchanged = false;
       final result = await client.completeLogin<void>(
         exchangeCode: (_) async {
@@ -217,7 +237,7 @@ void main() {
       expect(result, isA<UaePassFailure<void>>());
       expect(exchanged, isFalse);
       expect(browser.location, redirect);
-      expect(browser.session, isEmpty);
+      expect(browser.session.isEmpty, consumesAttempt);
     }
   });
 
