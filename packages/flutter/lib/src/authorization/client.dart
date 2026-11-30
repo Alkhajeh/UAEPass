@@ -26,7 +26,7 @@ final class UaePassClient {
   }) => _runAttempt(() => _authorize(context, locale), _busy);
 
   /// Authorizes and calls [exchangeCode] to establish an app-owned session.
-  Future<UaePassResult<T>> login<T>(
+  Future<UaePassResult<T>> signIn<T>(
     BuildContext context, {
     required UaePassCodeExchange<T> exchangeCode,
     Locale? locale,

@@ -182,7 +182,7 @@ final webClient = UaePassWebClient(
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  final signIn = webClient.completeLogin(exchangeCode: exchangeCode);
+  final signIn = webClient.completeSignIn(exchangeCode: exchangeCode);
   runApp(
     MyApp(
       initialSignIn: signIn,
@@ -209,7 +209,7 @@ For programmatic sign-in, call `webClient.startAuthorization(locale: locale)`. T
 
 ## Document signing
 
-Use `UaePassSigningButton` and `UaePassSigningClient.openApproval()` with any backend that integrates UAE PASS signing.
+Use `UaePassSignDocumentButton` and `UaePassSigningClient.openApproval()` with any backend that integrates UAE PASS signing.
 
 1. Authenticate the signer. If the user picks a PDF on the device, upload it to your backend first.
 2. Start signing for the document version through your backend. It returns an app transaction ID, the UAE PASS approval URI, and the exact finish callback URI used to create the request.
@@ -224,7 +224,7 @@ import 'package:uaepass/uaepass.dart';
 
 final signing = UaePassSigningClient(environment: appEnvironment);
 
-final signingButton = UaePassSigningButton(
+final signingButton = UaePassSignDocumentButton(
   onPressed: starting ? null : () async {
     final transaction = await backend.startSigning(documentVersionId);
     await saveTransactionId(transaction.id);
@@ -275,7 +275,7 @@ The backend owns the upload limit, signature level and appearance, and finalizat
 
 ## Optional configuration
 
-- **Programmatic mobile authorization.** `client.authorize(context)` returns the same typed result as the button. `client.login<T>()` also calls your app-supplied exchange callback and returns the session result. One attempt can be active per Flutter engine.
+- **Programmatic mobile authorization.** `client.authorize(context)` returns the same typed result as the button. Use `client.signIn(context, exchangeCode: exchangeCode)` to call your app-supplied exchange callback and return the session result. One attempt can be active per Flutter engine.
 - **Scopes and messages.** Pass `scopes` in your client configuration if your approved scopes differ from the default general-profile scope. Use `UaePassSignInMessages.forResult` for localized cancellation and failure messages.
 
 ## Example app

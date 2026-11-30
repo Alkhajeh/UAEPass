@@ -1,6 +1,7 @@
 ## Unreleased
 
 - **Breaking behavior change.** On Android and iOS, `UaePassSignInButton` stays disabled until the future returned by `onResult` completes. Synchronous callbacks are still supported.
+- **Breaking API changes.** Replace `UaePassClient.login` with `UaePassClient.signIn`, `UaePassWebClient.completeLogin` with `UaePassWebClient.completeSignIn`, and `UaePassSigningButton` with `UaePassSignDocumentButton`.
 
 ## 0.2.2
 
