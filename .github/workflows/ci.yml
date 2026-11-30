@@ -20,6 +20,7 @@ jobs:
     outputs:
       flutter: ${{ steps.filter.outputs.flutter }}
       node: ${{ steps.filter.outputs.node }}
+      simulator: ${{ steps.filter.outputs.simulator }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -34,6 +35,7 @@ jobs:
           if [ "$EVENT_NAME" != pull_request ]; then
             echo 'flutter=true' >> "$GITHUB_OUTPUT"
             echo 'node=true' >> "$GITHUB_OUTPUT"
+            echo 'simulator=true' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # The pull request checkout is a merge commit; its first parent is
@@ -43,11 +45,15 @@ jobs:
           changed() { grep -Eq "$1" <<< "$files"; }
           flutter=false
           node=false
-          if changed '^\.github/'; then flutter=true; node=true; fi
+          simulator=false
+          if changed '^\.github/'; then flutter=true; node=true; simulator=true; fi
           if changed '^packages/flutter/'; then flutter=true; fi
           if changed '^packages/node/'; then node=true; fi
+          # The simulator serves the fingerprint icon from the Flutter button artwork.
+          if changed '^(testing/uaepass-simulator/|packages/flutter/assets/)'; then simulator=true; fi
           echo "flutter=$flutter" >> "$GITHUB_OUTPUT"
           echo "node=$node" >> "$GITHUB_OUTPUT"
+          echo "simulator=$simulator" >> "$GITHUB_OUTPUT"
 
   flutter:
     needs: changes
@@ -59,10 +65,15 @@ jobs:
     if: needs.changes.outputs.node == 'true'
     uses: ./.github/workflows/node.yml
 
+  simulator:
+    needs: changes
+    if: needs.changes.outputs.simulator == 'true'
+    uses: ./.github/workflows/simulator.yml
+
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, flutter, node]
+    needs: [changes, flutter, node, simulator]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

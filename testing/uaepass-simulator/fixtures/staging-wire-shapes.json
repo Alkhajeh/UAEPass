@@ -1,0 +1,1111 @@
+{
+  "observedOn": "2026-11-27",
+  "authenticationGatewayMethods": {
+    "allow": "HEAD, GET, OPTIONS",
+    "optionsContentType": "text/plain;charset=UTF-8",
+    "rejected": ["POST", "PUT", "PATCH", "DELETE"]
+  },
+  "authenticationAlternateHosts": {
+    "status": 403,
+    "contentType": "text/html",
+    "deniedTitle": "Access Denied",
+    "forbiddenTitle": "Access Forbidden",
+    "forbiddenPragma": "no-cache",
+    "onGateway": [
+      ["/oauth2/authorize", "GET"], ["/oauth2/authorize/", "HEAD"], ["/oauth2/token", "POST"],
+      ["/oauth2/userinfo", "GET"], ["/oauth2/introspect", "POST"], ["/oidc/logout", "GET"],
+      ["/oauth2/jwks", "GET"], ["/oauth2/jwks", "OPTIONS"], ["/oauth2/token/.well-known/openid-configuration", "GET"],
+      ["/oauth2/oidcdiscovery/.well-known/openid-configuration", "GET"], ["/commonauth", "GET"],
+      ["/logincontext", "GET"], ["/auth/trx/status", "GET"], ["/authenticationendpoint/login.do", "GET"],
+      ["/authenticationendpoint/login.do/", "GET"], ["/authenticationendpoint/retry.do", "GET"],
+      ["/authenticationendpoint/oauth2_error.do", "GET"], ["/authenticationendpoint/oauth2_consent.do", "GET"],
+      ["/authenticationendpoint/oauth2_authz.do", "GET"], ["/authenticationendpoint/oauth2_logout.do", "GET"]
+    ],
+    "onIdentity": [
+      ["/idshub/authorize", "GET"], ["/idshub/authorize/", "HEAD"], ["/idshub/token", "POST"],
+      ["/idshub/userinfo", "GET"], ["/idshub/userinfo", "OPTIONS"], ["/idshub/introspect", "POST"],
+      ["/idshub/logout", "GET"], ["/trustedx-authserver/digitalid-idp/logout", "GET"],
+      ["/trustedx-authserver/digitalid-idp/logout/", "GET"], ["/trustedx-authserver/digitalid-idp/loggedOut.xhtml", "GET"]
+    ],
+    "waitingPagesOnGateway": [
+      ["/authenticationendpoint/polling.jsp", "GET"], ["/authenticationendpoint/polling.jsp/", "GET"],
+      ["/authenticationendpoint/mobileWaiting.jsp", "GET"], ["/authenticationendpoint/mobileWaiting.jsp/", "GET"]
+    ]
+  },
+  "authenticationBasicSchemes": {
+    "rejected": ["basic ", "BASIC ", "bAsIc ", "Basic  ", "Basic\t"],
+    "tokenStatus": 500,
+    "tokenContentType": "application/json;charset=UTF-8",
+    "introspectionStatus": 401,
+    "unsupportedIntrospectionScheme": "AuthenticationHandler not found.",
+    "introspectionSpacingError": "Error occurred while trying to authenticate. The Authorization header values are not defined correctly."
+  },
+  "authenticationTrailingSlashRoutes": {
+    "gateway": [
+      ["/idshub/authorize", "GET", 400], ["/idshub/token", "POST", 400], ["/idshub/userinfo", "GET", 204],
+      ["/idshub/logout", "GET", 302], ["/idshub/introspect", "POST", 500]
+    ],
+    "identity": [
+      ["/oauth2/authorize", "GET", 302], ["/oauth2/token", "POST", 415], ["/oauth2/userinfo", "GET", 400],
+      ["/oidc/logout", "GET", 302], ["/oauth2/introspect", "POST", 401], ["/oauth2/jwks", "GET", 200],
+      ["/oauth2/token/.well-known/openid-configuration", "GET", 200], ["/oauth2/oidcdiscovery/.well-known/openid-configuration", "GET", 200],
+      ["/commonauth", "GET", 302], ["/logincontext", "GET", 200], ["/auth/trx/status", "GET", 200]
+    ],
+    "missingBrowserPages": [
+      "/authenticationendpoint/login.do/", "/authenticationendpoint/polling.jsp/", "/authenticationendpoint/mobileWaiting.jsp/",
+      "/authenticationendpoint/retry.do/", "/authenticationendpoint/oauth2_error.do/", "/authenticationendpoint/oauth2_consent.do/",
+      "/authenticationendpoint/oauth2_authz.do/", "/authenticationendpoint/oauth2_logout.do/"
+    ],
+    "terminalLogoutErrors": ["/trustedx-authserver/digitalid-idp/logout/", "/trustedx-authserver/digitalid-idp/loggedOut.xhtml/"]
+  },
+  "identityAuthorizationHead": {
+    "responseTypes": [
+      { "type": "code", "carrier": "query", "description": "Method not correct." },
+      { "type": "code id_token", "carrier": "fragment", "description": "Method not correct." },
+      { "type": null, "carrier": "query", "description": "Missing response_type parameter value" },
+      { "type": "", "carrier": "query", "description": "Missing response_type parameter value" },
+      { "type": " code ", "carrier": "query", "description": "Invalid response_type parameter value" },
+      { "type": "invalid-type", "carrier": "query", "description": "Invalid response_type parameter value" }
+    ],
+    "laterValidationSamples": [
+      { "max_age": "1.5" }, { "request": "synthetic-invalid" },
+      { "code_challenge": "short", "code_challenge_method": "S256" },
+      { "prompt": "synthetic-invalid" }, { "acr_values": "urn:synthetic:unknown" }, { "prompt": "none" }
+    ],
+    "formPost": { "status": 200, "contentType": "text/html", "vary": "accept-encoding" }
+  },
+  "identityAuthorizationResumeErrors": {
+    "clientProvided": { "code": "access_denied", "description": "Session Timed Out" },
+    "clientOmitted": { "code": "invalid_request", "description": "Invalid authorization request" },
+    "queryOrder": ["oauthErrorCode", "oauthErrorMsg", "crId"],
+    "replayedQueryOrder": ["oauthErrorCode", "oauthErrorMsg", "crId", "application"]
+  },
+  "identityAuthorizationState": [
+    { "value": " synthetic state ", "encoded": "+synthetic+state+" },
+    { "value": "synthetic + / = & ? #", "encoded": "synthetic+%2B+%2F+%3D+%26+%3F+%23" },
+    { "value": "synthetic%2B%20", "encoded": "synthetic%252B%2520" },
+    { "value": "synthetic \"double\" and 'single'", "encoded": "synthetic+%22double%22+and+%27single%27" },
+    { "value": "synthetic-é", "encoded": "synthetic-%C3%A9" },
+    { "value": "حالة اختبار", "encoded": "%D8%AD%D8%A7%D9%84%D8%A9+%D8%A7%D8%AE%D8%AA%D8%A8%D8%A7%D8%B1" },
+    { "value": "synthetic-🙂", "encoded": "synthetic-%F0%9F%99%82" }
+  ],
+  "gatewayForwardedUnicode": ["اختبار-12", "١٢٣", "آزمون", "状态", "測試", "テスト", "상태", "בדיקה", "проверка", "état", "🙂"],
+  "passiveRequestCookie": {
+    "prefix": "pastr-",
+    "issueAttributes": ["Path=/", "Secure", "HttpOnly", "SameSite=Strict"],
+    "clearAttributes": ["Max-Age=0", "Expires=Thu, 01 Jan 1970 00:00:10 GMT", "Path=/", "Secure", "HttpOnly", "SameSite=Strict"]
+  },
+  "openIdTokenTiming": {
+    "redemptionDelayMs": 2500,
+    "observedIssueAfterAuthorizationSeconds": [2, 3]
+  },
+  "identityJsonAccept": {
+    "supported": {
+      "application/json": "application/json",
+      "Application/JSON": "application/json",
+      "application/*": "application/json",
+      "*/*": "application/json",
+      "application/json;q=0": "application/json",
+      "application/xml, application/json;q=0": "application/json",
+      "application/xml, */*;q=0": "application/json",
+      "application/json; charset=utf-8": "application/json;charset=utf-8",
+      "application/json;charset=\"UTF-8\"": "application/json;charset=UTF-8",
+      "application/json;charset=ISO-8859-1": "application/json;charset=ISO-8859-1",
+      "application/json;charset=unknown-encoding": "application/json;charset=UTF-8",
+      "application/json;profile=example": "application/json;profile=example",
+      "application/json;version=2;q=0.2": "application/json;version=2",
+      "application/*;version=2": "application/json;version=2",
+      "application/json;q=0.1, application/json;version=2;q=0.9": "application/json;version=2",
+      "application/json;version=2;q=0.1, application/json;q=0.9": "application/json",
+      "application/*;profile=broad, application/json;profile=exact": "application/json;profile=exact",
+      "application/json;profile=exact, application/*;profile=broad": "application/json;profile=exact",
+      "application/json;profile=exact;q=0.2, application/*;profile=broad;q=0.8": "application/json;profile=broad",
+      "application/json;profile=first;q=0.5, application/json;profile=second;q=0.5": "application/json;profile=first",
+      "application/json;profile=first;q=0.5, application/json;profile=second;version=2;q=0.5": "application/json;profile=first",
+      "application/json;profile=first;version=2;q=0.5, application/json;profile=second;q=0.5": "application/json;profile=first;version=2",
+      "application/json;profile=\"contract,version-two\";version=2": "application/json",
+      "application/json;profile=\"quoted profile\"": "application/json;profile=\"quoted profile\"",
+      "application/json;version=2;charset=UTF-8;profile=staging": "application/json;profile=staging;version=2;charset=UTF-8",
+      "application/json;profile=staging;charset=UTF-8;version=2": "application/json;profile=staging;version=2;charset=UTF-8",
+      "application/json;VERSION=2;CHARSET=UTF-8;PROFILE=staging": "application/json;profile=staging;version=2;charset=UTF-8",
+      "application/json;version=2;profile=\"a,b\";charset=UTF-8": "application/json;version=2",
+      "application/json;charset=UTF-8;profile=\"a,b\";version=2": "application/json;charset=UTF-8",
+      "application/json;profile=\"a,b\";q=0.3, application/json;profile=valid;q=0.9": "application/json",
+      "application/json;profile=\"a,b\", application/json;profile=valid": "application/json",
+      "application/json;profile=valid, application/json;profile=\"a,b\"": "application/json;profile=valid",
+      "application/json;profile=\"with;semicolon\";version=2": "application/json;profile=\"with;semicolon\";version=2",
+      "application/json;profile=\"quoted word\";version=2": "application/json;profile=\"quoted word\";version=2",
+      "application/json;v=2;b=1;aa=3;charset=UTF-8": "application/json;aa=3;b=1;v=2;charset=UTF-8",
+      "application/json;profile=first;profile=second": "application/json;profile=second",
+      "application/json;charset=ISO-8859-1;charset=UTF-8": "application/json;charset=UTF-8"
+    },
+    "unsupported": ["application/xml", "text/html", "text/*", "", "application/problem+json", "application/*+json"]
+  },
+  "identityAuthorizationAccept": {
+    "compatible": [
+      "text/html", "Text/HTML", "*/*", "text/*", "text/html;q=0",
+      "application/json, text/html;q=0", "text/html; charset=UTF-8", "text/html; profile=example"
+    ],
+    "incompatible": ["application/json", "application/xml", "text/plain", "application/*", "", "application/xhtml+xml"],
+    "callbackContentTypes": {
+      "text/html": "text/html",
+      "text/html;charset=UTF-8": "text/html;charset=UTF-8",
+      "text/html;charset=ISO-8859-1": "text/html;charset=ISO-8859-1",
+      "text/html;profile=example": "text/html;profile=example",
+      "text/html;version=2": "text/html;version=2",
+      "text/*;profile=broad, text/html;profile=exact": "text/html;profile=exact",
+      "text/html;profile=exact, text/*;profile=broad": "text/html;profile=exact",
+      "text/html;profile=exact;q=0.2, text/*;profile=broad;q=0.8": "text/html;profile=broad",
+      "text/html;profile=first;q=0.5, text/html;profile=second;q=0.5": "text/html;profile=first",
+      "text/html;profile=first;q=0.5, text/html;profile=second;version=2;q=0.5": "text/html;profile=first",
+      "text/html;profile=first;version=2;q=0.5, text/html;profile=second;q=0.5": "text/html;profile=first;version=2",
+      "text/html;profile=\"contract,version-two\";version=2": "text/html",
+      "text/html;profile=\"quoted profile\"": "text/html;profile=\"quoted profile\"",
+      "text/html;version=2;charset=UTF-8;profile=staging": "text/html;profile=staging;version=2;charset=UTF-8",
+      "text/html;profile=staging;charset=UTF-8;version=2": "text/html;profile=staging;version=2;charset=UTF-8",
+      "text/html;VERSION=2;CHARSET=UTF-8;PROFILE=staging": "text/html;profile=staging;version=2;charset=UTF-8",
+      "text/html;version=2;profile=\"a,b\";charset=UTF-8": "text/html;version=2",
+      "text/html;charset=UTF-8;profile=\"a,b\";version=2": "text/html;charset=UTF-8",
+      "text/html;profile=\"a,b\";q=0.3, text/html;profile=valid;q=0.9": "text/html",
+      "text/html;profile=\"a,b\", text/html;profile=valid": "text/html",
+      "text/html;profile=valid, text/html;profile=\"a,b\"": "text/html;profile=valid",
+      "text/html;profile=\"with;semicolon\";version=2": "text/html;profile=\"with;semicolon\";version=2",
+      "text/html;profile=\"quoted word\";version=2": "text/html;profile=\"quoted word\";version=2",
+      "text/html;v=2;b=1;aa=3;charset=UTF-8": "text/html;aa=3;b=1;v=2;charset=UTF-8",
+      "text/html;profile=first;profile=second": "text/html;profile=second",
+      "text/html;charset=ISO-8859-1;charset=UTF-8": "text/html;charset=UTF-8"
+    }
+  },
+  "authenticationBrowserOrigins": {
+    "identity": {
+      "methods": "HEAD, DELETE, POST, GET, OPTIONS, PUT, PATCH",
+      "ordinaryAllowOrigin": "*",
+      "preflight": [
+        ["/oauth2/authorize", "GET"], ["/oauth2/token", "POST"], ["/oauth2/userinfo", "GET"],
+        ["/oidc/logout", "GET"], ["/oauth2/introspect", "POST"],
+        ["/oauth2/token/.well-known/openid-configuration", "GET"],
+        ["/oauth2/oidcdiscovery/.well-known/openid-configuration", "GET"], ["/oauth2/jwks", "GET"],
+        ["/authenticationendpoint/login.do", "GET"], ["/logincontext", "GET"]
+      ]
+    },
+    "gateway": [
+      ["/idshub/authorize", "GET", 200, false], ["/idshub/logout", "GET", 200, false],
+      ["/idshub/token", "POST", 400, true], ["/idshub/userinfo", "GET", 204, true],
+      ["/idshub/introspect", "POST", 500, true]
+    ]
+  },
+  "browserAuthentication": {
+    "ajaxRequestHeaders": { "accept": "*/*", "x-requested-with": "XMLHttpRequest" },
+    "idleSso": {
+      "simulatorIdleSeconds": 900,
+      "observedActiveSeconds": 895,
+      "observedRefreshFollowupSeconds": 20,
+      "observedInactiveSeconds": 905,
+      "activeCallbackQueryOrder": ["code", "state"],
+      "inactiveCallbackQueryOrder": ["error_description", "state", "error"],
+      "idleError": "login_required",
+      "pendingConsentAfterIdle": { "viewStatus": 200, "denyStatus": 302, "bearerUserInfoStatus": 200 }
+    },
+    "anonymousResponseModes": {
+      "code": [null, "", "query", "fragment", "form_post", "QUERY", "FRAGMENT", "FORM_POST", " query ", "form_post ", "json", "jwt", "query.jwt"],
+      "hybrid": [null, "", "query", "fragment", "form_post", "FORM_POST", "jwt"],
+      "redirectQueryOrder": ["error_description", "state", "error"],
+      "formFieldOrder": ["error", "error_description", "state"]
+    },
+    "entry": { "status": 302, "origin": "https://stg-ids.uaepass.ae", "path": "/oauth2/authorize" },
+    "promptWithoutGrant": {
+      "openIdPrompts": [" none ", " login ", "login login", "select_account select_account", "login select_account", "select_account login", "select_account "],
+      "oauthPrompts": [" none ", " login ", "login select_account"],
+      "redirectStatus": 302,
+      "openIdFields": ["session_state", "state"],
+      "oauthFields": ["state"],
+      "headers": { "cache-control": null, "vary": null },
+      "serverError": { "status": 500, "mediaType": "text/html;charset=utf-8", "titlePrefix": "HTTP Status 500" }
+    },
+    "localeSelection": {
+      "englishHeader": "en-US,en;q=0.9",
+      "arabicHeader": "ar-AE,ar;q=0.9,en;q=0.5",
+      "pageHeaders": { "content-language": null, "vary": "accept-encoding" },
+      "samples": [
+        { "locale": null, "browser": "en", "display": "en", "returnLocale": "en", "returnDisplay": "en" },
+        { "locale": null, "browser": "ar", "display": "en", "returnLocale": "en", "returnDisplay": "en" },
+        { "locale": "", "browser": "ar", "display": "en", "returnLocale": "", "returnDisplay": "en" },
+        { "locale": "en", "browser": "ar", "display": "en", "returnLocale": "en", "returnDisplay": "en" },
+        { "locale": "ar", "browser": "en", "display": "ar", "returnLocale": "ar", "returnDisplay": "ar" },
+        { "locale": " ar ", "browser": "ar", "display": "ar", "returnLocale": " ar", "returnDisplay": "ar" },
+        { "locale": "  ar", "browser": "ar", "display": "ar", "returnLocale": "  ar", "returnDisplay": "ar" },
+        { "locale": "ar  ", "browser": "ar", "display": "ar", "returnLocale": "ar", "returnDisplay": "ar" },
+        { "locale": "   ", "browser": "ar", "display": "en", "returnLocale": "", "returnDisplay": "en" },
+        { "locale": "ar+", "browser": "ar", "display": "en", "returnLocale": "ar ", "returnDisplay": "ar" },
+        { "locale": "ar-AE", "browser": "ar", "display": "en", "returnLocale": "ar-AE", "returnDisplay": "en" },
+        { "locale": "ar en", "browser": "ar", "display": "en", "returnLocale": "ar en", "returnDisplay": "en" },
+        { "locale": "\u00a0ar\u00a0", "browser": "ar", "display": "en", "returnLocale": "\u00a0ar\u00a0", "returnDisplay": "en" },
+        { "locale": "\u2003ar\u2003", "browser": "ar", "display": "en", "returnLocale": "\u2003ar\u2003", "returnDisplay": "en" }
+      ]
+    },
+    "initialRedirectOrder": {
+      "gateway": ["ui_locales", "scope", "acr_values", "response_type", "redirect_uri", "state", "client_id"],
+      "gatewayReversed": ["ui_locales", "acr_values", "scope", "response_type", "state", "redirect_uri", "client_id"],
+      "gatewayExpanded": ["ui_locales", "scope", "acr_values", "response_type", "redirect_uri", "state", "test_opaque", "nonce", "prompt", "client_id", "response_mode"],
+      "gatewayMany": ["qa_optional_0", "response_type", "qa_optional_1", "qa_optional_2", "qa_optional_3", "qa_optional_4", "qa_optional_5", "client_id", "qa_optional_6", "qa_optional_7", "ui_locales", "scope", "acr_values", "redirect_uri", "state"],
+      "browser": ["acr_values", "client_id", "commonAuthCallerPath", "forceAuth", "passiveAuth", "redirect_uri", "response_type", "scope", "state", "tenantDomain", "ui_locales", "sessionDataKey", "relyingParty", "type", "sp", "isSaaSApp", "authenticators"],
+      "browserExpanded": ["acr_values", "client_id", "commonAuthCallerPath", "forceAuth", "nonce", "passiveAuth", "prompt", "redirect_uri", "response_mode", "response_type", "scope", "state", "tenantDomain", "test_opaque", "ui_locales", "sessionDataKey", "relyingParty", "type", "sp", "isSaaSApp", "authenticators"],
+      "native": ["acr_values", "client_id", "commonAuthCallerPath", "forceAuth", "passiveAuth", "redirect_uri", "response_type", "scope", "state", "tenantDomain", "ui_locales", "sessionDataKey", "relyingParty", "type", "sp", "isSaaSApp", "trx", "authenticators"]
+    },
+    "authorizationErrors": {
+      "missingGatewayClient": { "status": 400, "headers": { "content-type": null, "location": null, "cache-control": null } },
+      "oauthError": { "status": 302, "path": "/authenticationendpoint/oauth2_error.do", "queryFields": ["crId", "oauthErrorCode", "oauthErrorMsg"] },
+      "unknownClient": { "code": "invalid_client", "description": "application.not.found" },
+      "missingIdentityClient": { "code": "invalid_request", "description": "Invalid authorization request" },
+      "blankIdentityClient": { "code": "invalid_request", "description": "Client Id is not present in the authorization request" },
+      "missingRedirect": { "code": "invalid_request", "description": "invalid.redirect.uri" },
+      "responseType": {
+        "status": 302, "queryFields": ["error", "error_description", "state"], "code": "invalid_request",
+        "missingDescription": "Missing response_type parameter value", "invalidDescription": "Invalid response_type parameter value"
+      },
+      "unsupportedAcr": { "status": 302, "path": "/authenticationendpoint/retry.do", "queryFields": ["authFlowId", "sp", "tenantDomain"] },
+      "page": {
+        "status": 200, "headers": { "content-type": "text/html;charset=UTF-8", "cache-control": "no-store, no-cache, must-revalidate, private" },
+        "language": "en", "heading": "Looks like something went wrong at our end.", "detailsLabel": "Need details about this error?"
+      }
+    },
+    "pkce": {
+      "plainError": "This application does not support \"plain\" transformation algorithm.",
+      "unknownMethodError": "Unsupported PKCE Challenge Method",
+      "challengeSyntaxError": "Code challenge used is not up to RFC 7636 specifications.",
+      "missingVerifierError": "Empty PKCE code_verifier sent. This authorization code requires a PKCE verification to obtain an access token.",
+      "verifierSyntaxError": "Code verifier used is not up to RFC 7636 specifications.",
+      "wrongVerifierError": "PKCE validation failed"
+    },
+    "login": {
+      "status": 302,
+      "path": "/authenticationendpoint/login.do",
+      "contentType": "text/html;charset=UTF-8",
+      "acceptedSubmissionAgesSeconds": [0, 120, 175],
+      "expiredSubmissionAgesSeconds": [185, 295, 305, 595, 605],
+      "queryFields": ["acr_values", "authenticators", "client_id", "commonAuthCallerPath", "forceAuth", "isSaaSApp", "passiveAuth", "redirect_uri", "relyingParty", "response_type", "scope", "sessionDataKey", "sp", "state", "tenantDomain", "type", "ui_locales"]
+    },
+    "entryContext": {
+      "path": "/logincontext",
+      "method": "GET",
+      "queryFields": ["_", "application", "authenticators", "sessionDataKey", "tenantDomain"],
+      "queryOrder": ["sessionDataKey", "application", "authenticators", "tenantDomain", "_"],
+      "application": "UAE PASS Staging Sandbox",
+      "authenticators": "BasicAuthenticator:LOCAL",
+      "status": 200,
+      "headers": { "content-type": "application/json;charset=UTF-8" },
+      "body": { "status": "string" }
+    },
+    "commonAuth": {
+      "path": "/commonauth",
+      "loginFormFields": ["username", "rememberme", "iid", "basicPasswordForm-submitButton", "tocommonauth", "password", "sessionDataKey"],
+      "loginFormMedia": [
+        "application/x-www-form-urlencoded", "APPLICATION/X-WWW-FORM-URLENCODED",
+        "application/x-www-form-urlencoded; charset=UTF-8", "application/x-www-form-urlencoded ; charset=UTF-8",
+        "application/x-www-form-urlencoded; charset=", "application/x-www-form-urlencoded; charset=unknown-encoding"
+      ],
+      "missingFormContext": {
+        "status": 302,
+        "path": "/authenticationendpoint/retry.do",
+        "statusFields": { "status": "authentication.context.null", "statusMsg": "authentication.context.null.description" },
+        "queryOrder": ["status", "statusMsg", "crId"],
+        "loginReferrerQueryOrder": ["status", "statusMsg", "sp", "crId", "tenantDomain"],
+        "rawApplicationParameter": "UAE%2BPASS%2BStaging%2BSandbox",
+        "tenantDomain": "carbon.super"
+      },
+      "missingUsername": {
+        "status": 302, "path": "/authenticationendpoint/retry.do",
+        "queryOrder": ["sp", "tenantDomain", "authFlowId"], "landingLanguage": "en",
+        "landingType": "text/html;charset=UTF-8"
+      },
+      "rememberMe": {
+        "field": "rememberme", "value": "1", "checkedByDefault": true,
+        "alternateValuesReachingApproval": ["yes", "0"],
+        "usernameCookie": { "name": "remembered_username", "maxAgeSeconds": 34560000, "path": "/", "sameSite": "Strict" },
+        "idnCookie": {
+          "name": "idn", "maxAgeSeconds": 1296000, "sameSite": "Strict",
+          "expiredExpires": "Thu, 01 Jan 1970 00:00:10 GMT"
+        },
+        "approvalCookies": ["idn", "pastr-*", "pastr-*", "commonAuthId"]
+      },
+      "resumeFormFields": ["username", "cancelOnWeb", "tocommonauth", "password", "sessionDataKey"]
+    },
+    "rejectedIdentifier": {
+      "status": 302,
+      "path": "/authenticationendpoint/login.do",
+      "additionalQueryFields": ["identifier", "retry"],
+      "retry": "true",
+      "contentType": "text/html;charset=UTF-8",
+      "rememberMeCheckedOnRetry": true,
+      "identifierEcho": {
+        "utf8Media": [
+          "application/x-www-form-urlencoded", "APPLICATION/X-WWW-FORM-URLENCODED",
+          "application/x-www-form-urlencoded; charset=UTF-8", "application/x-www-form-urlencoded ; charset=UTF-8",
+          "application/x-www-form-urlencoded; charset=utf-8", "application/x-www-form-urlencoded; charset=UTF8",
+          "application/x-www-form-urlencoded; charset=\"UTF-8\"", "application/x-www-form-urlencoded; charset = UTF-8"
+        ],
+        "otherCharsetMedia": [
+          "application/x-www-form-urlencoded; charset=", "application/x-www-form-urlencoded; charset=unknown-encoding",
+          "application/x-www-form-urlencoded; charset=ISO-8859-1"
+        ],
+        "arabic": {
+          "submitted": "تجربة@example.invalid", "utf8Echo": "*,1()@example.invalid",
+          "rawUtf8Echo": "*%2C1%28%29%40example.invalid", "rawOtherEcho": "%D8%AA%D8%AC%D8%B1%D8%A8%D8%A9%40example.invalid"
+        },
+        "accented": { "submitted": "synthetic-é@example.invalid", "utf8Echo": "synthetic-�@example.invalid" },
+        "plus": {
+          "submitted": "synthetic+tag+second@example.invalid", "echo": "synthetic tag second@example.invalid",
+          "rawEcho": "synthetic+tag+second%40example.invalid"
+        },
+        "padded": { "submitted": " Synthetic Person@example.invalid ", "echo": " Synthetic Person@example.invalid" }
+      },
+      "errorCopy": {
+        "en": "Wrong identifier, Please check the examples and try again",
+        "ar": "معرف خاطئ ، يرجى التأكد من الأمثلة والمحاولة مرة أخرى"
+      }
+    },
+    "waiting": { "status": 302, "path": "/authenticationendpoint/polling.jsp", "additionalQueryFields": ["trx"], "contentType": "text/html;charset=UTF-8" },
+    "pagesAfterExchange": {
+      "loginStatus": 200,
+      "waitingStatus": 500,
+      "headers": {
+        "content-type": "text/html;charset=UTF-8",
+        "cache-control": "no-store, no-cache, must-revalidate, private",
+        "vary": "accept-encoding",
+        "location": null
+      }
+    },
+    "loginContext": {
+      "path": "/logincontext",
+      "queryFields": ["_", "relyingParty", "sessionDataKey", "tenantDomain"],
+      "queryOrder": ["sessionDataKey", "relyingParty", "tenantDomain", "_"],
+      "issuedLoginAgesSeconds": [0, 295, 305, 595, 605],
+      "status": 200,
+      "headers": { "content-type": "application/json;charset=UTF-8" },
+      "body": { "status": "string" }
+    },
+    "transactionStatus": {
+      "path": "/auth/trx/status",
+      "queryFields": ["_", "trx"],
+      "firstPollDelayMs": 3000,
+      "pollIntervalMs": 2000,
+      "status": 200,
+      "headers": { "content-type": "application/json;charset=UTF-8" },
+      "body": { "code": "string", "isConfirmed": "string", "desc": { "ar": "string", "en": "string" } },
+      "pending": { "code": "0", "isConfirmed": "0" },
+      "approved": { "code": "0", "isConfirmed": "1" },
+      "completed": { "code": "0", "isConfirmed": "2" },
+      "successDescription": { "ar": "عملية ناجحة", "en": "SUCCESS" },
+      "completedSamplesSeconds": [0, 181, 301, 601, 901, 1201, 1801, 3601],
+      "declineCompleted": { "code": "0", "isConfirmed": "3" },
+      "declined": { "code": "0", "isConfirmed": "4" },
+      "canceled": { "code": "0", "isConfirmed": "5" },
+      "canceledSamplesSeconds": [0, 5, 60, 170, 180, 190, 290, 300, 310, 600, 900, 1800, 3600, 5400]
+    },
+    "resume": { "status": 302, "path": "/oauth2/authorize", "queryFields": ["sessionDataKey"] },
+    "success": { "status": 302, "queryFields": ["code", "state"] },
+    "openIdSuccess": { "status": 302, "queryFields": ["code", "session_state", "state"] },
+    "openIdConsent": {
+      "path": "/authenticationendpoint/oauth2_consent.do",
+      "queryFields": ["application", "tenantDomain", "scope", "sessionDataKeyConsent", "spQueryParams", "requestedClaims", "session_state"],
+      "scope": "",
+      "headers": {
+        "cache-control": "no-store, no-cache, must-revalidate, private",
+        "content-type": "text/html;charset=UTF-8",
+        "vary": "accept-encoding"
+      },
+      "requestedClaims": "0_Mobile,1_Last Name,2_UUID,4_Emirates ID,5_fullnameEN,6_fullnameAR,7_firstnameAR,8_lastnameAR,9_nationalityEN,10_Email,11_nationalityAR,12_First Name,13_User Type,14_Gender",
+      "formPath": "/oauth2/authorize",
+      "formFields": ["user_claims_consent", "sessionDataKeyConsent", "consent"],
+      "rememberedFormFields": ["user_claims_consent", "rememberApproval", "sessionDataKeyConsent", "consent"],
+      "allowFormPostFields": ["code", "state", "session_state"],
+      "denyFormPostFields": ["error", "error_description", "session_state", "state"],
+      "allowFragmentFields": ["code", "session_state", "state"],
+      "denyFragmentFields": ["error", "error_description", "state"],
+      "pageLanguage": "en-US",
+      "denied": { "error": "access_denied", "error_description": "access_denied, User denied the consent" }
+    },
+    "openIdHint": {
+      "sameSubjectExpiredBySeconds": 27,
+      "malformedRedirectFields": ["error", "error_description", "session_state", "state"],
+      "malformedFormFields": ["error", "error_description", "state"],
+      "malformedRedirectDescription": "access_denied, Request with 'id_token_hint=synthetic-invalid' but ID Token validation failed",
+      "malformedFormDescription": "Request with 'id_token_hint=synthetic-invalid' but ID Token validation failed"
+    },
+    "oauthConsent": {
+      "path": "/authenticationendpoint/oauth2_authz.do",
+      "queryFields": ["application", "tenantDomain", "scope", "sessionDataKeyConsent", "spQueryParams"],
+      "formFields": ["sessionDataKeyConsent", "consent"],
+      "rememberedFormFields": ["rememberApproval", "sessionDataKeyConsent", "consent"]
+    },
+    "openIdResponseTypes": {
+      "noResponse": ["session_state", "state"],
+      "implicitDenied": ["error", "error_description", "session_state", "state"],
+      "implicitError": "The authenticated client is not authorized to use this authorization grant type",
+      "codeAndIdToken": ["id_token", "code", "session_state", "state"],
+      "codeAndAccessToken": ["access_token", "expires_in", "token_type", "code", "session_state", "state", "scope"],
+      "codeAndBothTokens": ["access_token", "expires_in", "token_type", "id_token", "code", "session_state", "state", "scope"],
+      "codeAndBothTokensForm": ["access_token", "code", "scope", "id_token", "state", "token_type", "expires_in", "session_state"],
+      "scopeFragment": "urn:synthetic:qa-oidc-session+openid+urn:uae:digitalid:profile:general",
+      "scopeForm": "openid urn:synthetic:qa-oidc-session urn:uae:digitalid:profile:general"
+    },
+    "timeout": {
+      "status": 302,
+      "path": "/authenticationendpoint/retry.do",
+      "seconds": 180,
+      "statusStillPendingAtSeconds": 305,
+      "submittedBrowserTimeout": {
+        "submittedAtSeconds": 181,
+        "pendingAfterSeconds": 5,
+        "approvedAtSeconds": 195,
+        "retryQueryOrder": ["errorKey", "authFlowId", "sp", "tenantDomain", "authFlowId"]
+      },
+      "androidApprovalBeforeDeadline": {
+        "pendingAtSeconds": 171,
+        "approvedAtSeconds": 178,
+        "browserTimeoutSubmitted": false,
+        "codeIssued": true,
+        "exchangeStatus": 200
+      },
+      "lateAndroidApproval": {
+        "browserTimeoutInterceptedAtSeconds": 181,
+        "pendingAtSeconds": 188,
+        "approvedAtSeconds": 195,
+        "resumeAtSeconds": 195,
+        "resumeStatus": 302,
+        "resumePath": "/authenticationendpoint/retry.do",
+        "resumeQueryOrder": ["errorKey", "authFlowId", "sp", "tenantDomain", "authFlowId"],
+        "codeIssued": false
+      },
+      "lateAndroidPhoneAcknowledgment": {
+        "browserTimeoutInterceptedAtSeconds": 181,
+        "pendingAtSeconds": 303,
+        "phoneAcknowledgedAtSeconds": 309,
+        "resumeAtSeconds": 310,
+        "resumeStatus": 302,
+        "resumePath": "/authenticationendpoint/retry.do",
+        "codeIssued": false
+      },
+      "formFlag": "webWaitingTimeout",
+      "queryFields": ["authFlowId", "authFlowId", "errorKey", "sp", "tenantDomain"],
+      "retryContentType": "text/html;charset=UTF-8"
+    },
+    "browserCancellation": {
+      "status": 302,
+      "error": "cancelledOnApp",
+      "formFlag": "cancelledOnWebWaiting",
+      "queryFields": ["crId", "error", "sp", "state", "tenantDomain"],
+      "queryOrder": ["state", "error", "sp", "crId", "tenantDomain"],
+      "earlyResume": {
+        "error": "login_required",
+        "description": "Authentication required",
+        "queryWithoutState": ["error_description", "error"],
+        "redirectWithState": ["error_description", "state", "error"],
+        "formWithState": ["error", "error_description", "state"]
+      },
+      "withoutState": {
+        "error": "invalid_request",
+        "description": "Cancelled by user on UAE PASS web.",
+        "queryOrder": ["error_description", "error", "error_uri"],
+        "phoneDecline": { "error": "login_required", "description": "Authentication required", "queryOrder": ["error_description", "error"] },
+        "form": { "status": 200, "headers": { "content-type": "text/html", "vary": "accept-encoding" } }
+      }
+    },
+    "arabic": {
+      "language": "ar",
+      "contentDirection": "rtl",
+      "loginButtonValue": "تسجيل الدخول",
+      "rememberMeLabel": "تذكرني",
+      "approvalTitle": "الموافقة على طلب تسجيل الدخول",
+      "cancelLabel": "إلغاء الطلب"
+    }
+  },
+  "browserLogout": {
+    "openIdStateSamples": [
+      {"value": null, "encoded": null},
+      {"value": "", "encoded": null},
+      {"value": " ", "encoded": "+"},
+      {"value": "  ", "encoded": "++"},
+      {"value": " synthetic ", "encoded": "+synthetic+"},
+      {"value": "synthetic + / = &", "encoded": "synthetic+%2B+%2F+%3D+%26"},
+      {"value": " ", "encoded": "%C2%A0"},
+      {"value": " ", "encoded": "%E2%80%83"},
+      {"value": "حالة الاختبار", "encoded": "%D8%AD%D8%A7%D9%84%D8%A9+%D8%A7%D9%84%D8%A7%D8%AE%D8%AA%D8%A8%D8%A7%D8%B1"},
+      {"value": "state-é", "encoded": "state-%C3%A9"}
+    ],
+    "openIdFormSamples": [
+      {"media": "application/x-www-form-urlencoded", "body": "state=synthetic-%C3%A9", "returnedState": "synthetic-é"},
+      {"media": "application/x-www-form-urlencoded; charset=UTF-8", "body": "state=synthetic-%C3%A9", "returnedState": "synthetic-é"},
+      {"media": "application/x-www-form-urlencoded; charset=unknown-encoding", "body": "state=synthetic-%C3%A9", "returnedState": "synthetic-Ã©"},
+      {"media": "application/x-www-form-urlencoded; charset=", "body": "state=synthetic-%C3%A9", "returnedState": "synthetic-Ã©"},
+      {"media": "APPLICATION/X-WWW-FORM-URLENCODED", "body": "state=synthetic-%C3%A9", "returnedState": "synthetic-é"},
+      {"media": "application/x-www-form-urlencoded ; charset=UTF-8", "body": "state=synthetic-%C3%A9", "returnedState": "synthetic-é"},
+      {"media": "application/x-www-form-urlencoded; charset=ISO-8859-1", "body": "state=synthetic-%C3%A9", "returnedState": "synthetic-Ã©"},
+      {"media": "application/x-www-form-urlencoded", "body": "state=synthetic-%E9", "returnedState": "synthetic-�"},
+      {"media": "application/x-www-form-urlencoded; charset=ISO-8859-1", "body": "state=synthetic-%E9", "returnedState": "synthetic-é"},
+      {"media": "text/plain", "body": "state=synthetic-%C3%A9", "returnedState": null},
+      {"media": null, "body": "state=synthetic-%C3%A9", "returnedState": null},
+      {"media": "application/json", "body": "{\"state\":\"synthetic-é\"}", "returnedState": null},
+      {"media": "multipart/form-data; boundary=example", "body": "--example\r\nContent-Disposition: form-data; name=\"state\"\r\n\r\nsynthetic-é\r\n--example--\r\n", "returnedState": null}
+    ],
+    "identityLogout": { "status": 302, "path": "/commonauth", "queryFields": ["commonAuthCallerPath", "commonAuthLogout", "type"] },
+    "signingLogout": { "status": 302, "path": "/trustedx-authserver/digitalid-idp/logout", "queryFields": ["redirect_uri", "state"] },
+    "return": { "status": 302, "queryFields": [] },
+    "terminalFormMedia": {
+      "recognized": [
+        "application/x-www-form-urlencoded", "application/x-www-form-urlencoded ; charset=UTF-8",
+        "application/x-www-form-urlencoded; charset=UTF-8", "application/x-www-form-urlencoded; charset=",
+        "application/x-www-form-urlencoded; charset=unknown-encoding"
+      ],
+      "ignored": ["Application/X-Www-Form-Urlencoded", "text/plain", null]
+    },
+    "confirmationContentTypes": {
+      "application/xhtml+xml": "application/xhtml+xml;charset=UTF-8",
+      "application/xml": "application/xhtml+xml;charset=UTF-8",
+      "text/xml": "application/xhtml+xml;charset=UTF-8",
+      "application/*": "text/html;charset=UTF-8",
+      "text/*": "text/html;charset=UTF-8",
+      "*/*": "text/html;charset=UTF-8",
+      "application/unknown+xml": "text/html;charset=UTF-8",
+      "application/xml;q=0": "application/xhtml+xml;charset=UTF-8",
+      "application/xhtml+xml;q=0": "application/xhtml+xml;charset=UTF-8",
+      "application/xml; charset=ISO-8859-1": "application/xhtml+xml;charset=UTF-8",
+      "application/xhtml+xml;profile=example": "application/xhtml+xml;charset=UTF-8",
+      "APPLICATION/XML": "application/xhtml+xml;charset=UTF-8",
+      "text/html, application/xhtml+xml, application/xml;q=0.9, */*;q=0.8": "text/html;charset=UTF-8",
+      "application/xhtml+xml, text/html": "text/html;charset=UTF-8",
+      "text/html, application/xhtml+xml": "text/html;charset=UTF-8",
+      "application/xml;q=0.1, text/html;q=0.9": "text/html;charset=UTF-8",
+      "text/html;q=0.1, application/xml;q=0.9": "application/xhtml+xml;charset=UTF-8",
+      "text/xml, application/json": "application/xhtml+xml;charset=UTF-8",
+      "application/json, application/xml": "application/xhtml+xml;charset=UTF-8",
+      "application/xhtml+xml;q=0.1, text/html;q=1": "text/html;charset=UTF-8",
+      "application/*;q=1, text/xml;q=0.1": "text/html;charset=UTF-8",
+      "text/*;q=1, text/xml;q=0.1": "text/html;charset=UTF-8",
+      "*/*;q=1, text/xml;q=0.1": "text/html;charset=UTF-8",
+      "text/html;q=0, application/xml;q=0": "text/html;charset=UTF-8",
+      "text/html;q=0.1, application/xml;q=0.2, application/xhtml+xml;q=0.9": "application/xhtml+xml;charset=UTF-8",
+      "application/xml;Q=0.1, text/html;q=0.9": "text/html;charset=UTF-8",
+      "application/xml; charset=UTF-8, text/html; q=0.9": "application/xhtml+xml;charset=UTF-8",
+      "application/xml; q=0.1, text/html;q=0.9": "text/html;charset=UTF-8",
+      "application/json": "text/html;charset=UTF-8",
+      "text/html": "text/html;charset=UTF-8",
+      "": "text/html;charset=UTF-8"
+    },
+    "terminalSession": {
+      "cookieAttributes": ["Path=/trustedx-authserver/digitalid-idp/", "Secure", "HttpOnly", "SameSite=None"],
+      "observedRetainedIdleSeconds": [605, 905],
+      "observedReplacedIdleSeconds": [1805],
+      "sequences": [
+        { "startMethod": "GET", "startStatus": 302, "startEndsSession": true, "logoutMethod": "GET", "landingMethod": "HEAD" },
+        { "startMethod": "OPTIONS", "startStatus": 200, "startEndsSession": false, "logoutMethod": "HEAD", "landingMethod": "GET" },
+        { "startMethod": "PATCH", "startStatus": 405, "startEndsSession": false, "logoutMethod": "POST", "landingMethod": "GET" }
+      ]
+    },
+    "callbackQueries": [
+      { "query": "state=c291cmNlPXRlc3QmbmV4dD0vbG9naW4%3D", "stagingReturnQuery": "state=c291cmNlPXRlc3QmbmV4dD0vbG9naW4=" },
+      { "query": "state=%2B%2F%2F%3D", "stagingReturnQuery": "state=+//=" },
+      { "query": "state=-_synthetic-demo", "stagingReturnQuery": "state=-_synthetic-demo" },
+      { "query": "state=synthetic+demo", "stagingReturnQuery": "state=synthetic%20demo" },
+      { "query": "state=synthetic%2Bdemo", "stagingReturnQuery": "state=synthetic+demo" },
+      { "query": "state=synthetic%20demo", "stagingReturnQuery": "state=synthetic%20demo" },
+      { "query": "state=synthetic%2520demo", "stagingReturnQuery": "state=synthetic%20demo" },
+      { "query": "state=first&state=second", "stagingReturnQuery": "state=first" },
+      { "query": "flow=reset%20profile&source=demo", "stagingReturnQuery": "flow=reset%20profile" },
+      { "query": "tag=alpha&tag=beta", "stagingReturnQuery": "tag=alpha" },
+      { "query": "flow=reset&flag&source=demo", "stagingReturnQuery": "flow=reset" },
+      { "query": "flow=reset&state=logout%20state&source=demo", "stagingReturnQuery": "flow=reset" }
+    ]
+  },
+  "nativeAuthentication": {
+    "acrValues": "urn:digitalid:authentication:flow:mobileondevice",
+    "observedLocales": ["en", "ar"],
+    "waiting": {
+      "status": 302,
+      "origin": "https://stg-ids.uaepass.ae",
+      "path": "/authenticationendpoint/mobileWaiting.jsp",
+      "additionalQueryFields": ["trx"],
+      "headers": {
+        "content-type": "text/html;charset=UTF-8",
+        "cache-control": "no-store, no-cache, must-revalidate, private"
+      }
+    },
+    "handoffLinkPrefix": "uaepass://digitalid-users-ids/signatures",
+    "handoffPathSegments": 2,
+    "handoffQueryFields": ["failureurl", "successurl"],
+    "resumeQueryFields": ["status", "sessionDataKey", "relyingParty", "ui_locales"],
+    "resumeStatus": 200,
+    "commonAuth": {
+      "path": "/commonauth",
+      "method": "POST",
+      "formFields": ["username", "tocommonauth", "cancel", "cancelOnSp", "iid", "sessionDataKey", "waitForAuthnForm", "iid", "javax.faces.ViewState"],
+      "iidValues": ["1", ""],
+      "approve": { "cancel": "", "status": 302, "path": "/oauth2/authorize", "queryFields": ["sessionDataKey"] },
+      "decline": { "cancel": "cancel", "status": 302, "error": "cancelledOnApp", "queryFields": ["crId", "error", "sp", "state", "tenantDomain"],
+        "queryOrder": ["state", "error", "sp", "crId", "tenantDomain"],
+        "withoutStateDescription": "CANCELLED_ON_MOBILE"
+      }
+    },
+    "sso": { "status": 302, "queryFields": ["code", "state"] },
+    "openId": {
+      "scope": "openid urn:uae:digitalid:profile:general",
+      "exchangeKeys": ["access_token", "scope", "id_token", "token_type", "expires_in"],
+      "claimKeys": [
+        "acr", "amr", "at_hash", "aud", "azp", "c_hash", "email", "exp",
+        "firstnameAR", "firstnameEN", "fullnameAR", "fullnameEN", "gender", "iat",
+        "idn", "isk", "iss", "jti", "lastnameAR", "lastnameEN", "mobile", "nationalityAR",
+        "nationalityEN", "nbf", "scope", "sid", "sub", "userType", "uuid"
+      ],
+      "acr": "urn:digitalid:authentication:flow:mobileondevice",
+      "amr": ["UaepassAuthenticatorV2"],
+      "lifetimeSeconds": 3600
+    },
+    "arabicPkce": {
+      "queryCallbackKeys": ["code", "session_state", "state"],
+      "fragmentCallbackKeys": ["code", "session_state", "state"],
+      "formCallbackKeys": ["code", "state", "session_state"],
+      "hybridFormCallbackKeys": ["code", "id_token", "state", "session_state"],
+      "hybridFormExchangeOmittedClaims": ["isk", "sid"],
+      "hybridFragmentExchangeOmittedClaims": ["sid"],
+      "codeAndAccessTokenFormKeys": ["access_token", "code", "scope", "state", "token_type", "expires_in", "session_state"],
+      "resumeHeaders": { "content-type": "text/html;charset=UTF-8", "cache-control": "no-store, no-cache, must-revalidate, private", "vary": "accept-encoding" },
+      "formCallbackHeaders": { "content-type": "text/html", "vary": "accept-encoding" }
+    },
+    "lateApproval": {
+      "seconds": 300,
+      "resumeStatus": "success",
+      "status": 302,
+      "path": "/authenticationendpoint/retry.do",
+      "queryFields": ["authFlowId", "authFlowId", "errorKey", "sp", "tenantDomain"],
+      "queryOrder": ["errorKey", "authFlowId", "sp", "tenantDomain", "authFlowId"],
+      "retryStatus": 200,
+      "retryHeaders": { "content-type": "text/html;charset=UTF-8", "cache-control": "no-store, no-cache, must-revalidate, private" }
+    }
+  },
+  "authenticationToken": {
+    "request": {
+      "method": "POST",
+      "path": "/idshub/token",
+      "queryFields": ["code", "grant_type", "redirect_uri"],
+      "authorizationScheme": "Basic",
+      "contentType": "multipart/form-data; charset=UTF-8"
+    },
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "body": { "access_token": "string", "expires_in": "number", "scope": "string", "token_type": "string" },
+    "scopedFieldOrder": ["access_token", "scope", "token_type", "expires_in"],
+    "openIdFieldOrder": ["access_token", "scope", "id_token", "token_type", "expires_in"],
+    "errorFieldOrder": ["error_description", "error"],
+    "missingCodeFieldOrder": ["error", "error_description"],
+    "authorizationCodeLifetimeSeconds": 300,
+    "minimumRemainingCodeValidityMs": 1000,
+    "observedCodeExpiry": [
+      {
+        "path": "/idshub/token",
+        "acceptedAgeMs": [298801, 298958],
+        "expiredAgeMs": [299051.1, 299225.2],
+        "successHeaders": { "content-type": "application/json", "cache-control": null, "pragma": null }
+      },
+      {
+        "path": "/oauth2/token",
+        "acceptedAgeMs": [298800.9, 298939.3],
+        "expiredAgeMs": [299051, 299190.9],
+        "successHeaders": { "content-type": "application/json", "cache-control": "no-store", "pragma": "no-cache" }
+      }
+    ],
+    "freshLifetimeSeconds": 3600,
+    "observedReuse": { "phoneApprovedExchangeDelaySeconds": 14, "ssoExchangeDelaySeconds": 90, "codesDiffer": true, "sameAccessToken": true }
+  },
+  "authenticationIntrospection": {
+    "path": "/idshub/introspect",
+    "active": {
+      "status": 200,
+      "headers": { "content-type": "application/json", "www-authenticate": null, "cache-control": null, "pragma": null },
+      "body": {
+        "sub": "string", "user_claims": { "sub": "string", "acr": "string", "domain": "string", "amr": "string" },
+        "iss": "string", "active": "boolean", "token_type": "string", "client_id": "string", "nbf": "number", "scope": "string",
+        "client_claims": { "distinguished_name": "string", "name": "string", "sub": "string", "acr": "string", "domain": "string", "amr": "string" },
+        "exp": "number", "iat": "number", "username": "string"
+      }
+    },
+    "inactive": { "status": 200, "headers": { "content-type": "application/json" }, "body": { "active": "boolean" } },
+    "expiry": {
+      "minimumRemainingValidityMs": 1000,
+      "before": { "introspectionStatus": 200, "active": true, "userInfoStatus": 200 },
+      "after": {
+        "introspectionStatus": 200, "active": false, "userInfoStatus": 401,
+        "userInfoError": "invalid_token", "userInfoDescription": "Access token validation failed",
+        "identityUserInfoChallenge": "Bearer error=\"invalid_token\""
+      },
+      "earlierInactiveSampleOffsetsFromExchangeEstimateSeconds": [-8, 5],
+      "observedOffsetsFromIntrospectionExpMs": {
+        "lastAllActive": { "firstRequest": -981, "lastResponse": -908 },
+        "firstAllInactive": { "firstRequest": -581, "lastResponse": -393 },
+        "postExpiryInactive": { "firstRequest": 318, "lastResponse": 1282 }
+      }
+    },
+    "missingToken": { "status": 500, "headers": { "content-type": "text/plain; charset=utf-8" } },
+    "unsupportedMedia": { "status": 415, "headers": { "content-type": null, "www-authenticate": null } },
+    "invalidInput": { "status": 400, "headers": { "content-type": "application/json" }, "body": { "error": "string" } },
+    "clientFailure": {
+      "status": 401,
+      "headers": { "content-type": "application/json;charset=UTF-8", "www-authenticate": "Bearer realm=stg-ids.uaepass.ae" },
+      "body": { "traceId": "string", "code": "number", "description": "string", "message": "string" },
+      "descriptions": {
+        "missing": "AuthenticationHandler not found.",
+        "incorrect": "Authorization failure. Authorization information was invalid or missing from your request.",
+        "malformed": "Error occurred while trying to authenticate. The auth user credentials are not defined correctly.",
+        "emptyBasic": "Error occurred while trying to authenticate. The Authorization header values are not defined correctly."
+      }
+    },
+    "registeredClientFailure": {
+      "status": 503,
+      "headers": {
+        "content-type": "application/json;charset=UTF-8", "www-authenticate": null,
+        "cache-control": null, "pragma": null, "retry-after": null
+      },
+      "body": { "traceId": "string", "code": "number", "description": "string", "message": "string" },
+      "message": "Forbidden",
+      "description": "Error occurred while trying to authenticate. Error while fetching users according to filter : {clientId} & max Item limit : 100"
+    },
+    "claims": {
+      "issuer": "https://stg-ids.uaepass.ae:443/oauth2/token",
+      "userDomain": "digitalid-users", "clientDomain": "urn:safelayer:eidas:domain:oauth:client",
+      "clientName": "UAE PASS Staging Sandbox", "tenant": "carbon.super", "lifetimeSeconds": 3600
+    }
+  },
+  "identityGrantMissingFields": {
+    "urn:ietf:params:oauth:grant-type:saml2-bearer": "assertion",
+    "ascertia_account_registration": "scope correlationId uuid",
+    "urn:ietf:params:oauth:grant-type:device_code": "device_code",
+    "uaepass_recovery": "scope flowId uuid",
+    "uaepass_pt": "signature scope certificate id deviceId nonce",
+    "uaepass_bio_recovery": "bioHash trxId uuid flowType",
+    "uaepass": "signature scope certificate id deviceId nonce",
+    "uaepass_test": "uuid",
+    "refresh_token": "refresh_token",
+    "password": "password username",
+    "authorization_code": "code redirect_uri",
+    "account_switch": "tenant-domain token username",
+    "uaepass_web_registration": "trxId uuid",
+    "urn:ietf:params:oauth:grant-type:jwt-bearer": "assertion"
+  },
+  "gatewayUnauthenticatedUserInfo": {
+    "empty": { "status": 204, "headers": { "content-type": null } },
+    "untaggedBody": {
+      "methods": ["POST", "PUT", "PATCH", "DELETE"],
+      "status": 200, "headers": { "content-type": null, "cache-control": null, "pragma": null, "vary": null, "allow": null }
+    },
+    "typedBody": {
+      "method": "POST",
+      "status": 200,
+      "contentTypes": ["application/octet-stream", "application/x-uaepass-simulator-contract", "text/csv", "application/xml"]
+    }
+  },
+  "residentSop3UserInfo": {
+    "request": { "method": "GET", "path": "/idshub/userinfo", "authorizationScheme": "Bearer" },
+    "status": 200,
+    "headers": { "content-type": "application/json" },
+    "scopeSets": [
+      ["urn:uae:digitalid:profile:general"],
+      ["urn:uae:digitalid:profile:general", "urn:uae:digitalid:profile:general:profileType", "urn:uae:digitalid:profile:general:unifiedId"],
+      ["urn:uae:digitalid:profile:general", "urn:uae:digitalid:profile:general:profileType"],
+      ["urn:uae:digitalid:profile:general", "urn:uae:digitalid:profile:general:unifiedId"]
+    ],
+    "body": {
+      "email": "string",
+      "firstnameAR": "string",
+      "firstnameEN": "string",
+      "fullnameAR": "string",
+      "fullnameEN": "string",
+      "gender": "string",
+      "idn": "string",
+      "lastnameAR": "string",
+      "lastnameEN": "string",
+      "mobile": "string",
+      "nationalityAR": "string",
+      "nationalityEN": "string",
+      "sub": "string",
+      "userType": "string",
+      "uuid": "string"
+    },
+    "identity": { "uuidEqualsSub": true, "idnDigits": 15, "userType": "SOP3" }
+  },
+  "authenticationErrors": {
+    "invalidGrant": { "status": 400, "error": "invalid_grant", "description": "Invalid authorization code received from token request" },
+    "inactiveGrant": { "status": 400, "error": "invalid_grant", "description": "Inactive authorization code received from token request" },
+    "redirectMismatch": { "status": 400, "error": "invalid_grant", "description": "Callback url mismatch" },
+    "expiredGrant": { "status": 400, "error": "invalid_grant", "description": "Expired or Revoked authorization code received from token request" },
+    "missingCode": { "status": 400, "error": "invalid_request", "description": "missingAuthzCode" },
+    "blankQueryCode": { "status": 400, "error": "invalid_request", "description": "Missing parameters: code" },
+    "missingRedirect": { "status": 400, "error": "invalid_request", "description": "Missing parameters: redirect_uri" },
+    "invalidToken": { "status": 401, "error": "invalid_token", "description": "Access token validation failed" },
+    "lowercaseBearer": { "status": 400, "error": "invalid_request", "description": "Bearer token missing" },
+    "missingCredentials": { "status": 401, "error": "invalid_client", "description": "Unsupported Client Authentication Method!" },
+    "incorrectCredentials": { "status": 401, "error": "invalid_client", "description": "Client credentials are invalid." },
+    "unknownClient": { "status": 401, "error": "invalid_client", "description": "A valid OAuth client could not be found for client_id: simulator-unregistered-client" },
+    "malformedBasic": { "status": 500, "contentType": "application/json;charset=UTF-8" },
+    "emptyBasic": { "status": 401, "contentType": "text/html;charset=utf-8" },
+    "clientChallenge": "Basic realm=stg-ids.uaepass.ae",
+    "unsupportedGrant": { "status": 400, "error": "Bad grant type" },
+    "missingUserInfoToken": { "status": 204, "headers": { "content-type": null } },
+    "headers": { "content-type": "application/json", "www-authenticate": null, "cache-control": null, "pragma": null, "expires": null, "location": null },
+    "body": { "error": "string", "error_description": "string" }
+  },
+  "signingToken": {
+    "request": {
+      "method": "POST",
+      "path": "/trustedx-authserver/oauth/main-as/token",
+      "queryFields": ["grant_type", "scope"],
+      "authorizationScheme": "Basic",
+      "contentType": "text/plain"
+    },
+    "status": 200,
+    "headers": {
+      "content-type": "application/json;charset=UTF-8",
+      "cache-control": "no-store, no-cache, must-revalidate",
+      "pragma": "no-cache"
+    },
+    "body": { "access_token": "string", "expires_in": "number", "scope": "string", "token_type": "string" },
+    "freshLifetimeSeconds": 600,
+    "errors": {
+      "headers": { "content-type": "application/json", "cache-control": "no-store, no-cache, must-revalidate", "pragma": "no-cache" },
+      "clientChallenge": "Basic realm=\"urn:safelayer:eidas:domain:oauth:client\"",
+      "missingCredentials": { "status": 401, "body": { "error": "invalid_client", "error_description": "noCredentials" } },
+      "unregisteredClient": { "status": 401, "body": { "error": "invalid_client", "error_description": "unregisteredClient" } },
+      "missingCredentialsAndType": { "status": 500, "body": { "error": "NullPointerException" } },
+      "unsupportedGrant": { "status": 400, "body": { "error": "unsupported_grant_type" } },
+      "invalidScope": { "status": 400, "body": { "error": "invalid_scope" } }
+    }
+  },
+  "signingProcess": {
+    "request": {
+      "method": "POST",
+      "path": "/trustedx-resources/esignsp/v2/signer_processes",
+      "authorizationScheme": "Bearer",
+      "cacheControl": "no-cache",
+      "formFields": ["process", "document"],
+      "metadata": {
+        "finish_callback_url": "string",
+        "labels": [["string"]],
+        "process_type": "string",
+        "signer": {
+          "parameters": {
+            "signature_field": {
+              "appearance": { "signature_details": { "details": [{ "title": "string", "type": "string" }] } },
+              "location": {
+                "page": { "number": "string" },
+                "rectangle": { "height": "number", "width": "number", "x": "number", "y": "number" }
+              },
+              "name": "string"
+            },
+            "type": "string"
+          },
+          "signature_policy_id": "string"
+        },
+        "timestamp": { "provider_id": "string" },
+        "ui_locales": ["string"],
+        "views": { "document_agreement": { "skip_server_id": "string" } }
+      }
+    },
+    "status": 201,
+    "headers": { "content-type": "application/json" },
+    "identifierPattern": "^[a-z0-9]{32}$",
+    "body": {
+      "documents": [{ "content": "string", "id": "string", "url": "string" }],
+      "id": "string",
+      "process_type": "string",
+      "self": "string",
+      "tasks": { "pending": [{ "id": "string", "type": "string", "url": "string" }] }
+    },
+    "resourceMetadata": {
+      "jsonHeaders": { "content-type": "application/json", "allow": null, "cache-control": null, "pragma": null, "www-authenticate": null },
+      "status": 200,
+      "document": {
+        "id": "string",
+        "self": "string",
+        "signers": [{
+          "id": "string",
+          "self": "string",
+          "signature_policy_id": "string",
+          "parameters": { "type": "string", "default_digest_algorithm": "string", "signature_field": { "name": "string" } }
+        }]
+      },
+      "digestAlgorithm": "sha256",
+      "signerLinkError": "NotFoundException",
+      "missingProcessError": "ProcessNotFoundException",
+      "contentHead": { "status": 200, "headers": { "content-type": "application/pdf", "content-length": null }, "dispositionPrefix": "attachment; filename=" }
+    },
+    "terminalMetadata": {
+      "processKeys": ["process_type", "id", "self", "result", "tasks", "documents", "signing_information"],
+      "documentKeys": ["signers", "id", "self"],
+      "signerKeys": ["id", "self", "signature_policy_id", "parameters"],
+      "processResult": { "status": "string" },
+      "failedDocumentResult": { "status": "string", "details": { "message": "string" } },
+      "signingInformation": { "labels": ["string"], "sign_identity": { "id": "string", "url": "string" } },
+      "identityPath": "/trustedx-resources/esignsp/v2/sign_identities/",
+      "identityPattern": "^[a-z0-9]{26}$",
+      "labels": {
+        "advanced": ["server", null, "advanced", "digitalid"],
+        "qualified": ["server", "qualified", null, null, "digitalid"]
+      }
+    },
+    "reviewDocument": {
+      "path": "/trustedx-resources/esignsp/v2/ui/documents/0",
+      "status": 200,
+      "contentType": "application/pdf",
+      "disposition": "attachment"
+    },
+    "hostedReview": {
+      "ui": "/trustedx-resources/esignsp/v2/ui",
+      "gateway": "/trustedx-authserver/oauth/main-as",
+      "identity": "/trustedx-authserver/digitalid-idp/oauth/main-as",
+      "authentication": "/trustedx-authserver/digitalid-idp/authentication",
+      "flow": "/trustedx-authserver/digitalid-idp/oauth/authz/flow",
+      "entryFields": ["signerProcessId"],
+      "cookieCheckFields": ["cookieCheck", "signerProcessId"],
+      "cookieCheck": "yes",
+      "locale": "en-US",
+      "reviewScope": "urn:safelayer:eidas:sign:identity:profile profile",
+      "consentScope": "urn:safelayer:eidas:sign:identity:use:server",
+      "digestAlgorithm": "sha256",
+      "reviewAuthorizationFields": ["client_id", "redirect_uri", "response_type", "scope", "state", "ui_locales", "x_correlation_id"],
+      "consentAuthorizationFields": ["client_id", "digests_summary", "digests_summary_algorithm", "redirect_uri", "response_type", "scope", "sign_identity_id", "state", "ui_locales", "x_correlation_id"],
+      "signIdentityPattern": "^[a-z0-9]{26}$",
+      "accountForms": [["response"], ["response", "signature"]],
+      "authorizationReturnFields": ["code", "csrf_token", "state"],
+      "reviewFields": ["csrf_token"],
+      "agreementFields": ["agree", "csrf_token", "show_signing_details"],
+      "readinessFields": ["_", "csrf_token"]
+    },
+    "freshSigningLogin": {
+      "bridge": "/trustedx-authn-saml2/WSO2IDSQA",
+      "bridgeFields": ["request", "x_correlation_id"],
+      "relyingParty": "trustedx",
+      "application": "UAE PASS Single Sign On",
+      "accountFormFields": ["iid", "password", "rememberme", "sessionDataKey", "tocommonauth", "username"],
+      "accountCancellation": {
+        "path": "/authenticationendpoint/error.jsp", "status": 302,
+        "queryFields": ["crId", "sp", "status", "statusMsg", "tenantDomain"],
+        "errorStatus": "Unauthorized",
+        "message": "You have to log out from the professional user portal first before login to this."
+      },
+      "identityEntry": { "path": "/samlsso", "status": 302, "queryFields": ["RelayState", "SAMLRequest"] },
+      "identityResume": {
+        "path": "/samlsso", "status": 302, "queryFields": ["sessionDataKey"], "responseStatus": 200,
+        "resumeFormFields": ["cancelOnWeb", "password", "sessionDataKey", "tocommonauth", "username"]
+      },
+      "samlReplyPath": "/trustedx-authn-saml2/authenticate",
+      "samlReplyFields": ["RelayState", "SAMLResponse"],
+      "assurance": {
+        "path": "/trustedx-loa/authenticate", "status": 302, "returnStatus": 200,
+        "formFields": ["request", "x_correlation_id"]
+      },
+      "login": {
+        "path": "/authenticationendpoint/login.do",
+        "status": 302,
+        "queryFields": ["RelayState", "authenticators", "commonAuthCallerPath", "forceAuth", "isSaaSApp", "passiveAuth", "relyingParty", "sessionDataKey", "sp", "tenantDomain", "type"]
+      }
+    },
+    "arabic": {
+      "processLocale": "ar_AE",
+      "gatewayLocale": "ar-AE",
+      "language": "ar",
+      "contentDirection": "rtl",
+      "continueLabel": "استمرار",
+      "cancelValue": "إلغاء",
+      "qualifiedAuthorizeValue": "إرسال",
+      "advancedCancelFields": ["iid", "javax.faces.ViewState", "waitForAuthnForm", "waitForAuthnForm-cancelButton"]
+    },
+    "pendingResult": { "status": 404, "headers": { "content-type": "application/json" }, "body": { "error": "string" }, "error": "SignerProcessResultNotAvailableException" },
+    "resourceErrors": {
+      "missingBearer": { "status": 401, "headers": { "content-type": null, "www-authenticate": "JWS realm=TrustedX, Bearer realm=TrustedX" } },
+      "rejectedBearer": { "status": 401, "headers": { "content-type": null, "www-authenticate": "Bearer realm=\"TrustedX\", error=\"invalid_token\"" } },
+      "missingResult": { "status": 410, "headers": { "content-type": "application/json" }, "body": { "error": "string" }, "error": "SignerProcessGoneException" },
+      "missingDocument": { "status": 404, "headers": { "content-type": "application/json" }, "body": { "error": "string" }, "error": "DocumentNotFoundException" },
+      "documentUnavailable": { "status": 403, "headers": { "content-type": "text/html" }, "message": "Access denied" },
+      "repeatedCleanup": { "status": 404, "headers": { "content-type": "application/json" }, "body": { "error": "string" }, "error": "ProcessNotFoundException" }
+    },
+    "qualifiedConsent": { "status": 302, "path": "/trustedx-authserver/digitalid-idp/signatureConsent.xhtml", "queryFields": ["iid"] },
+    "qualifiedApproval": {
+      "formFields": ["javax.faces.ViewState", "serverSignatureConsentForm", "serverSignatureConsentForm-authorizeButton", "serverSignatureConsentForm-hiddenCurrentPw"],
+      "cancelFormFields": ["javax.faces.ViewState", "serverSignatureConsentForm", "serverSignatureConsentForm-denyButton", "serverSignatureConsentForm-hiddenCurrentPw", "serverSignatureConsentForm-visibleCurrentPw"],
+      "credentialRejection": {
+        "status": 200,
+        "contentType": "text/html;charset=UTF-8",
+        "resultStatus": 404
+      },
+      "approvalReturns": [
+        { "status": 302, "path": "/trustedx-authserver/digitalid-idp/oauth/authz/flow", "queryFields": [] },
+        { "status": 302, "path": "/trustedx-resources/esignsp/v2/ui", "queryFields": ["code", "csrf_token", "state"] },
+        { "status": 302, "path": "/trustedx-resources/esignsp/v2/ui", "queryFields": ["csrf_token"] }
+      ],
+      "canceledReturn": { "status": 302, "path": "/trustedx-resources/esignsp/v2/ui", "queryFields": ["csrf_token", "error", "state"], "error": "access_denied" }
+    },
+    "advancedConsent": { "status": 302, "path": "/trustedx-authserver/digitalid-idp/mobileIdWaitForAuthn.xhtml", "queryFields": ["iid"] },
+    "advancedWaiting": {
+      "status": 200,
+      "timeoutSeconds": 300,
+      "formFields": ["iid", "javax.faces.ViewState", "waitForAuthnForm"],
+      "poll": {
+        "status": 200,
+        "contentType": "text/xml;charset=UTF-8",
+        "updateId": "waitForAuthnForm-pollForAuthn-hidden",
+        "additionalFormFields": ["javax.faces.behavior.event", "javax.faces.partial.ajax", "javax.faces.partial.event", "javax.faces.partial.execute", "javax.faces.partial.render", "javax.faces.source"]
+      },
+      "browserCancelButton": "waitForAuthnForm-cancelButton",
+      "canceledReturn": { "status": 302, "path": "/trustedx-resources/esignsp/v2/ui", "queryFields": ["csrf_token", "error", "state"], "error": "access_denied" },
+      "approvalReturns": [
+        { "status": 302, "path": "/trustedx-authserver/digitalid-idp/authentication", "queryFields": [] },
+        { "status": 302, "path": "/trustedx-authserver/digitalid-idp/oauth/authz/flow", "queryFields": [] },
+        { "status": 302, "path": "/trustedx-resources/esignsp/v2/ui", "queryFields": ["code", "csrf_token", "state"] },
+        { "status": 302, "path": "/trustedx-resources/esignsp/v2/ui", "queryFields": ["csrf_token"] }
+      ],
+      "callback": { "status": 302, "queryFields": ["signer_process_id", "status"] }
+    },
+    "qualifiedCallback": { "status": 302, "queryFields": ["signer_process_id", "status"] },
+    "finishedResult": { "status": 200, "headers": { "content-type": "application/json" }, "body": { "status": "string" } },
+    "signedDocument": { "status": 200, "headers": { "content-type": "application/pdf", "cache-control": null } },
+    "uploadFailures": {
+      "unsupportedMediaType": { "status": 415, "body": { "error": "NotSupportedException" } },
+      "missingPart": { "status": 400, "body": { "error": "MimeParseException" } },
+      "expectedProcess": { "status": 400, "body": { "error": "MimeParseException", "error_details": { "found": "document", "expected": "process" } } },
+      "expectedDocument": { "status": 400, "body": { "error": "MimeParseException", "error_details": { "found": "attachment", "expected": "document" } } },
+      "invalidJson": { "status": 400, "body": { "error": "JsonParseException" } },
+      "badRequest": { "status": 400, "body": { "error": "BadRequestException" } },
+      "missingCallback": { "status": 400, "body": { "error": "ModelValidationException", "error_details": { "finish_callback_url": "may not be null" } } },
+      "missingSigner": { "status": 400, "body": { "error": "InvalidSignerInfo" } },
+      "missingPolicy": { "status": 400, "body": { "error": "SignaturePolicyNotFoundException" } },
+      "invalidSigner": { "status": 400, "body": { "error": "BadRequestException", "error_description": "signer" } }
+    },
+    "unlabeledReview": {
+      "status": 200,
+      "contentType": "text/html;charset=UTF-8",
+      "cancel": {
+        "method": "GET",
+        "queryFields": ["csrf_token", "error", "iid"],
+        "error": "cancel",
+        "interactionIdPattern": "^[A-Za-z0-9]{9}$"
+      },
+      "callback": { "status": 302, "queryFields": ["signer_process_id", "status"] }
+    },
+    "unknownLabelFailure": { "status": 302, "queryFields": ["signer_process_id", "status"] },
+    "failedCallback": { "status": 302, "queryFields": ["csrf_token", "signer_process_id", "status"] },
+    "failedResult": { "status": 200, "headers": { "content-type": "application/json" }, "body": { "status": "string" } },
+    "failedDocument": { "status": 200, "headers": { "content-type": "application/pdf" }, "matchesUpload": true },
+    "canceledDocument": {
+      "status": 200,
+      "headers": { "content-type": "application/pdf" },
+      "pdfInput": { "pdfHeader": true, "matchesUpload": false, "signatureField": true, "signatureDictionary": true, "byteRange": true },
+      "nonPdfInput": { "pdfHeader": false, "matchesUpload": true },
+      "damagedPdfInput": { "pdfHeader": true, "matchesUpload": true, "signatureDictionary": false }
+    },
+    "cleanup": { "status": 204, "headers": { "content-type": null } }
+  },
+  "signingValidation": {
+    "request": { "path": "/trustedx-gw/SoapGateway", "method": "POST", "contentType": "text/xml; charset=utf-8" },
+    "actions": ["Update", "Verify"],
+    "status": 200,
+    "headers": { "content-type": "text/xml;charset=utf-8", "pragma": "No-cache" }
+  }
+}
