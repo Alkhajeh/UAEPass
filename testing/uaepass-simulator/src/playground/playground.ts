@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { personas } from '../personas.js';
 import { lookup, mediaType, redirect, singleValue } from '../shared/http.js';
 import { createRouter } from '../shared/router.js';
-import { html, joinHtml, noHtml, type SafeHtml } from '../ui/html.js';
+import { html, joinHtml, noHtml } from '../ui/html.js';
 import { page } from '../ui/page.js';
 import type { AuthRegistration, SigningRegistration, UaePassSimulator } from '../index.js';
 import type { Persona, Profile, SigningLevel } from '../types.js';
@@ -72,7 +72,6 @@ export function createPlayground({ origin, auth, signing, simulator, appCallback
   const client = createPlaygroundClient({ origin, auth, signing, simulator });
   const sessions = new Map<string, PlaygroundSession>();
   const home = (sessionCookie?: string) => redirect(origin + playgroundPath, {}, sessionCookie);
-  const render = (title: string, body: SafeHtml) => page(title, body, origin);
   const message = (text: string) => html`<p role="status">${text}</p>`;
 
   const showRegistration = () => page('Local app setup', html`
@@ -100,7 +99,7 @@ export function createPlayground({ origin, auth, signing, simulator, appCallback
   </section>
 </div>
 <p class="registration-note">Your app serves these callback routes. To register different URLs, start with <code>--config registration.json</code>.</p>`,
-  origin, 'registration');
+  'registration');
 
   const showHome: PlaygroundHandler = (_request, _url, session, id) => {
     if (!session?.profile) return startSignIn(id);
@@ -120,7 +119,7 @@ export function createPlayground({ origin, auth, signing, simulator, appCallback
     const download = job?.status === 'finished'
       ? html`<p><a href="/playground/download.pdf">Download the simulated PDF</a></p>` : noHtml;
     const name = profile.fullnameEN ?? `${profile.firstnameEN} ${profile.lastnameEN}`;
-    return render('Document signing', html`<p>Signed in as <strong>${name}</strong> (${persona.label}).</p>
+    return page('Document signing', html`<p>Signed in as <strong>${name}</strong> (${persona.label}).</p>
 ${job ? message(jobMessages[job.status]) : noHtml}${resume}${download}${busy ? noHtml : signing}
 <form class="actions" method="post" action="/playground/sign-out"><button>Sign out</button></form>`);
   };

@@ -83,7 +83,7 @@ export function createUaePassSimulator({
   const identityOrigin = origin === providerOrigin ? identityProviderOrigin : origin;
   const origins = Object.freeze([...new Set([origin, identityOrigin])]);
   const authentication = createAuthentication({
-    ...auth, origin, identityOrigin, appOrigin: callbackOrigin(auth.redirectUri), now,
+    ...auth, origin, identityOrigin, now,
     redirectOrigins: callbackOrigins(auth.redirectUri, additionalCallbacks.signIn), logoutRedirectUris,
   });
   const handleSigning = createSigning({

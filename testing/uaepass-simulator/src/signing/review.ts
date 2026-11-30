@@ -55,7 +55,7 @@ function documentAgreement(job: StartedJob) {
     <button id="cancelButton" form="cancel-agreement" name="decision" value="cancel">${copy.cancel}</button>
   </div>
 </form>
-<form id="cancel-agreement" method="post" action="${reviewPath}?csrf_token=${job.review.token}"></form>`, job.appOrigin, 'signing', { language: copy.language });
+<form id="cancel-agreement" method="post" action="${reviewPath}?csrf_token=${job.review.token}"></form>`, 'signing', { language: copy.language });
 }
 
 function identityCancelFields(token: string, cancelIid: string): Record<string, string> {
@@ -67,7 +67,7 @@ function selectSigningIdentity(job: StartedJob) {
   const copy = reviewText[job.locale];
   const cancelIid = review.cancelIid ??= randomUUID().replaceAll('-', '').slice(0, 9);
   const cancel = `${reviewPath}?${new URLSearchParams(identityCancelFields(review.token, cancelIid))}`;
-  const response = page(copy.identity, html`<p><a href="${cancel}">${copy.cancel}</a></p>`, job.appOrigin, 'signing', { language: copy.language });
+  const response = page(copy.identity, html`<p><a href="${cancel}">${copy.cancel}</a></p>`, 'signing', { language: copy.language });
   response.headers.set('Content-Type', 'text/html;charset=UTF-8');
   return response;
 }
@@ -76,8 +76,8 @@ function waitingForAgreement(job: StartedJob) {
   const copy = reviewText[job.locale];
   const ready = `${reviewPath}?csrf_token=${job.review.token}`;
   return page(copy.preparing, html`<p role="status">${copy.waiting}</p>
-<a id="${agreementLinkId}" href="${ready}">${copy.continueApproval}</a>`, job.appOrigin, 'standard', {
-    language: copy.language, connectToSelf: true,
+<a id="${agreementLinkId}" href="${ready}">${copy.continueApproval}</a>`, 'standard', {
+    language: copy.language,
     script: `
 const target = document.getElementById('${agreementLinkId}').href;
 const poll = new URL(target);
@@ -94,7 +94,7 @@ function accountForm(job: Job, fields: Record<string, string>, action = authenti
   return page(copy.opening, html`<form id="${accountFormId}" method="post" action="${action}">
 ${inputs}
 <noscript><button>${copy.next}</button></noscript>
-</form>`, job.appOrigin, 'standard', {
+</form>`, 'standard', {
     language: copy.language,
     script: `document.getElementById('${accountFormId}').submit();`,
   });
@@ -156,7 +156,7 @@ export interface SigningReviewOptions {
   clientId: string;
   processes: Map<string, Job>;
   browserSession: BrowserSessionLookup;
-  startSigningLogin: (callback: URL, relayState: string, appOrigin: string, locale: SigningLocale) => Response;
+  startSigningLogin: (callback: URL, relayState: string, locale: SigningLocale) => Response;
   identityOrigin: string;
   providerOrigin: string;
   now: () => number;
@@ -259,7 +259,7 @@ export function createSigningReview({
       signingLogins.delete(key);
       const copy = reviewText[job.locale];
       const retry = `${reviewPath}?${new URLSearchParams({ signerProcessId: job.id })}`;
-      return page(copy.loginCanceled, html`<a href="${retry}">${copy.retryLogin}</a>`, job.appOrigin, 'standard', { language: copy.language });
+      return page(copy.loginCanceled, html`<a href="${retry}">${copy.retryLogin}</a>`, 'standard', { language: copy.language });
     }
     if (request.method !== 'POST') return allow('POST');
     if (!session?.signingLogin || session.signingLogin.relayState !== relayState || url.search ||
@@ -310,7 +310,7 @@ export function createSigningReview({
       case signingSamlSsoPath:
         if (url.origin !== identityOrigin || !sameFields(url.searchParams, samlFields)) return invalid();
         login.path = signingSamlReplyPath;
-        return startSigningLogin(new URL(signingSamlReplyPath, providerOrigin), relayState, job.appOrigin, job.locale);
+        return startSigningLogin(new URL(signingSamlReplyPath, providerOrigin), relayState, job.locale);
     }
   }
 

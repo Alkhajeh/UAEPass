@@ -145,8 +145,7 @@ export function createAuthorize(ctx: AuthContext, verifiedIdTokenSubject: Return
     if (identityBlankValue.test(requestedClient)) return rejectAuthorization('Client Id is not present in the authorization request');
     if (redirectUri === undefined) return rejectAuthorization('invalid.redirect.uri');
     if (requestedClient !== clientId) return rejectAuthorization('application.not.found');
-    const appOrigin = redirectOrigins.get(redirectUri);
-    if (appOrigin === undefined) return rejectAuthorization('callback.not.match');
+    if (!redirectOrigins.has(redirectUri)) return rejectAuthorization('callback.not.match');
     const authorization = validateAuthorizationRequest(request.method, searchParams, clientId, redirectUri);
     if (authorization instanceof Response) return authorization;
     const { state, scope, requestedScopes, openId, responseMode, responseType, tokenResponseType, errorMode,
@@ -223,7 +222,7 @@ export function createAuthorize(ctx: AuthContext, verifiedIdTokenSubject: Return
     };
     const started = now();
     const base = {
-      appOrigin, returnState, scopes: requestedScopes, nonce: nonce || undefined, includeAuthTime, invalidClaims,
+      returnState, scopes: requestedScopes, nonce: nonce || undefined, includeAuthTime, invalidClaims,
       ...(consentQuery !== undefined && { consentQuery }),
       notice: notice !== undefined && signInNotices.has(notice) ? notice : undefined,
       expiresAt: started + requestLifetimeMs,
@@ -247,7 +246,7 @@ export function createAuthorize(ctx: AuthContext, verifiedIdTokenSubject: Return
     return authorizationRedirect(input.entryUrl);
   }
 
-  function startSigningLogin(callback: URL, relayState: string, appOrigin: string, locale: SigningLocale) {
+  function startSigningLogin(callback: URL, relayState: string, locale: SigningLocale) {
     const loginFields: LoginFields = {
       client_id: clientId, redirect_uri: callback.href, response_type: 'none', acr_values: browserAcr,
       ui_locales: locale === 'ar-AE' ? 'ar' : 'en', authenticators: 'BasicAuthenticator:LOCAL', commonAuthCallerPath: signingSamlSsoPath,
@@ -262,7 +261,7 @@ export function createAuthorize(ctx: AuthContext, verifiedIdTokenSubject: Return
       relyingParty, type, sp, isSaaSApp, authenticators,
     }).toString();
     return startBrowserLogin({
-      loginFields, entryUrl, appOrigin, returnState: { state: relayState }, scopes: [],
+      loginFields, entryUrl, returnState: { state: relayState }, scopes: [],
       nonce: undefined, includeAuthTime: false, invalidClaims: false, notice: undefined, signingLogin: true,
     });
   }

@@ -165,13 +165,13 @@ for (const [level, persona] of [['qualified', 'sop3'], ['advanced', 'sop2']] as 
     assert.ok(consent.searchParams.get('iid'));
     assert.notEqual(consent.searchParams.get('iid'), id);
     const consentResponse = await playground.send(consent);
+    assert.equal(consentResponse.headers.get('Content-Security-Policy'), null);
     const consentPage = await consentResponse.text();
     assert.doesNotMatch(consentPage, /Signing PIN/i);
     if (level === 'advanced') {
       assert.match(consentPage, /Waiting for approval/);
       assert.doesNotMatch(consentPage, /Signing password/i);
     } else {
-      assert.equal(consentResponse.headers.get('Content-Security-Policy'), null);
       assert.match(consentPage, /Signing password/);
       assert.doesNotMatch(consentPage, /Simulated phone|Waiting for approval/i);
     }

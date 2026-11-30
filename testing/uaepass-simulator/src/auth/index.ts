@@ -165,7 +165,6 @@ export interface AuthenticationOptions {
   clientSecret: string;
   redirectOrigins: ReadonlyMap<string, string>;
   logoutRedirectUris: ReadonlySet<string>;
-  appOrigin: string;
   origin: string;
   identityOrigin: string;
   now: () => number;
@@ -173,7 +172,7 @@ export interface AuthenticationOptions {
 }
 
 export function createAuthentication({
-  clientId, clientSecret, redirectOrigins, logoutRedirectUris, appOrigin, origin, identityOrigin, now,
+  clientId, clientSecret, redirectOrigins, logoutRedirectUris, origin, identityOrigin, now,
   browserWaitSeconds = approvalLifetimeMs / 1000,
 }: AuthenticationOptions) {
   if (!Number.isInteger(browserWaitSeconds) || browserWaitSeconds < 1 || browserWaitSeconds * 1000 > approvalLifetimeMs) {
@@ -182,7 +181,7 @@ export function createAuthentication({
   // The simulator shares its synthetic session across the two intercepted staging hosts.
   const sessionDomain = identityOrigin === origin ? '' : '; Domain=uaepass.ae';
   const authCtx: AuthConfig & AuthState = {
-    clientId, clientSecret, redirectOrigins, logoutRedirectUris, appOrigin, origin, identityOrigin, now, browserWaitSeconds,
+    clientId, clientSecret, redirectOrigins, logoutRedirectUris, origin, identityOrigin, now, browserWaitSeconds,
     credentials: basicCredentials(clientId, clientSecret),
     sessionAttributes: `; Path=/; HttpOnly; SameSite=Lax${origin.startsWith('https:') ? '; Secure' : ''}${sessionDomain}`,
     ...createAuthState(now),
