@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../src/Alkhajeh.UaePass.Server/Alkhajeh.UaePass.Server.csproj" />
+    <EmbeddedResource Include="staging-test.pdf" LogicalName="staging-test.pdf" />
+    <InternalsVisibleTo Include="Alkhajeh.UaePass.Server.Tests" />
+  </ItemGroup>
+</Project>

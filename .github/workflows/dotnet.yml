@@ -1,0 +1,35 @@
+name: .NET checks
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: .NET 10
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/dotnet
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+          cache: npm
+          cache-dependency-path: testing/uaepass-simulator/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: testing/uaepass-simulator
+      - run: dotnet build -c Release
+      - run: dotnet format UaePass.slnx --verify-no-changes --no-restore
+      - run: dotnet test -c Release --no-build
+      - run: dotnet pack src/Alkhajeh.UaePass.Server -c Release --no-build -o artifacts
+      - run: bash tools/test-package.sh
