@@ -445,7 +445,7 @@ void main() {
       appInstalled = true;
       await openHost(tester);
       final exchangedGrants = <UaePassAuthorizationGrant>[];
-      final login = client.login<String>(
+      final signIn = client.signIn<String>(
         hostContext,
         exchangeCode: (grant) async {
           exchangedGrants.add(grant);
@@ -484,7 +484,7 @@ void main() {
 
       await redirect(tester, code: 'app-grant');
       expect(
-        await login,
+        await signIn,
         isA<UaePassSuccess<String>>().having(
           (result) => result.value,
           'value',
@@ -661,30 +661,30 @@ void main() {
     );
   });
 
-  testWidgets('holds the engine guard until login exchange completes', (
+  testWidgets('holds the engine guard until sign-in exchange completes', (
     tester,
   ) async {
     await openHost(tester);
     final exchange = Completer<UaePassResult<String>>();
     UaePassAuthorizationGrant? exchangedGrant;
-    UaePassResult<String>? loginResult;
+    UaePassResult<String>? signInResult;
     unawaited(
       client
-          .login<String>(
+          .signIn<String>(
             hostContext,
             exchangeCode: (grant) {
               exchangedGrant = grant;
               return exchange.future;
             },
           )
-          .then((result) => loginResult = result),
+          .then((result) => signInResult = result),
     );
 
     await tester.pumpAndSettle();
     await redirect(tester, code: 'login-code');
     expect(nativeCalls.last, ('setCallbackScheme', null));
     expect(exchangedGrant?.code, 'login-code');
-    expect(loginResult, isNull);
+    expect(signInResult, isNull);
     final competingClient = UaePassClient(client.configuration);
     UaePassResult<UaePassAuthorizationGrant>? competingResult;
     unawaited(
@@ -705,7 +705,7 @@ void main() {
     exchange.complete(const UaePassSuccess('app session'));
     await tester.pump();
     expect(
-      loginResult,
+      signInResult,
       isA<UaePassSuccess<String>>().having(
         (success) => success.value,
         'value',
@@ -713,7 +713,7 @@ void main() {
       ),
     );
 
-    final rejected = client.login<String>(
+    final rejected = client.signIn<String>(
       hostContext,
       exchangeCode: (_) async =>
           const UaePassFailure(UaePassFailureReason.uaeNationalsOnly),
@@ -729,7 +729,7 @@ void main() {
       ),
     );
 
-    final failed = client.login<String>(
+    final failed = client.signIn<String>(
       hostContext,
       exchangeCode: (_) async => throw StateError('backend unavailable'),
     );

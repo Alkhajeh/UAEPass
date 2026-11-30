@@ -90,7 +90,7 @@ void main() {
   // Resolves to null on a regular page load, or to the exchange result
   // after UAE PASS redirects back to the app. The SDK reports an exchange
   // exception as UaePassFailureReason.exchangeFailed.
-  final signIn = webClient.completeLogin(exchangeCode: exchangeOnBackend);
+  final signIn = webClient.completeSignIn(exchangeCode: exchangeOnBackend);
 
   runApp(MaterialApp(home: SignInPage(signIn: signIn)));
 }

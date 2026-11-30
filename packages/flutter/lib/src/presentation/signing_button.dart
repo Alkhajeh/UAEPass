@@ -8,8 +8,8 @@ import 'branded_button.dart';
 ///
 /// Start the signing transaction in [onPressed]. While starting the request,
 /// pass null to disable the button.
-class UaePassSigningButton extends StatelessWidget {
-  const UaePassSigningButton({
+class UaePassSignDocumentButton extends StatelessWidget {
+  const UaePassSignDocumentButton({
     super.key,
     required this.onPressed,
     this.locale,

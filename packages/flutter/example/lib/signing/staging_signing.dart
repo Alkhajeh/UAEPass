@@ -390,7 +390,7 @@ class _StagingSigningState extends State<StagingSigning> {
                     ),
                     const SizedBox(height: 16),
                     if (_retry == null && _error != 'start-failed')
-                      UaePassSigningButton(
+                      UaePassSignDocumentButton(
                         onPressed: _busy || _error == 'start-uncertain'
                             ? null
                             : _start,

@@ -30,7 +30,7 @@ class _ButtonGalleryState extends State<ButtonGallery> {
       '  onResult: handleAuthorizationResult,',
       '  content: UaePassSignInButtonContent.${content.name},',
     ] else ...[
-      'UaePassSigningButton(',
+      'UaePassSignDocumentButton(',
       '  onPressed: startSigning,',
     ],
     "  locale: const Locale('${locale.languageCode}'),",

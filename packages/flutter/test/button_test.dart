@@ -111,19 +111,24 @@ void main() {
     var presses = 0;
     await tester.pumpWidget(
       MaterialApp(
-        home: Center(child: UaePassSigningButton(onPressed: () => presses++)),
+        home: Center(
+          child: UaePassSignDocumentButton(onPressed: () => presses++),
+        ),
       ),
     );
     expect(find.bySemanticsLabel('Sign with UAE PASS'), findsOneWidget);
     final key = tester.widget<Image>(find.byType(Image)).image as AssetImage;
     expect(key.keyName, contains('/sign/en/'));
-    await tester.tap(find.byType(UaePassSigningButton));
+    await tester.tap(find.byType(UaePassSignDocumentButton));
     expect(presses, 1);
 
     await tester.pumpWidget(
       const MaterialApp(
         home: Center(
-          child: UaePassSigningButton(locale: Locale('ar'), onPressed: null),
+          child: UaePassSignDocumentButton(
+            locale: Locale('ar'),
+            onPressed: null,
+          ),
         ),
       ),
     );

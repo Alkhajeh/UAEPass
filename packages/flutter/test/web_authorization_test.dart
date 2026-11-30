@@ -75,7 +75,7 @@ void main() {
       queryParameters: {'code': 'fixture-code', 'state': state},
     );
 
-    final result = await client.completeLogin<Uri>(
+    final result = await client.completeSignIn<Uri>(
       exchangeCode: (grant) async => UaePassSuccess(grant.redirectUri),
     );
     expect(
@@ -155,13 +155,13 @@ void main() {
     }
 
     expect(
-      await resumedClient.completeLogin(exchangeCode: exchange),
+      await resumedClient.completeSignIn(exchangeCode: exchange),
       isA<UaePassSuccess<int>>().having((result) => result.value, 'value', 42),
     );
-    expect(await resumedClient.completeLogin(exchangeCode: exchange), isNull);
+    expect(await resumedClient.completeSignIn(exchangeCode: exchange), isNull);
     browser.location = response;
     expect(
-      await resumedClient.completeLogin(exchangeCode: exchange),
+      await resumedClient.completeSignIn(exchangeCode: exchange),
       const TypeMatcher<UaePassFailure<int>>(),
     );
     expect(exchanges, 1);
@@ -183,19 +183,19 @@ void main() {
 
       browser.location = callback('code=old-code&state=$first');
       expect(
-        await client.completeLogin(exchangeCode: exchange),
+        await client.completeSignIn(exchangeCode: exchange),
         isA<UaePassFailure<void>>(),
       );
       expect(browser.location, redirect);
       final current = callback('code=new-code&state=$second');
       browser.location = current;
       expect(
-        await client.completeLogin(exchangeCode: exchange),
+        await client.completeSignIn(exchangeCode: exchange),
         isA<UaePassSuccess<void>>(),
       );
       browser.location = current;
       expect(
-        await client.completeLogin(exchangeCode: exchange),
+        await client.completeSignIn(exchangeCode: exchange),
         isA<UaePassFailure<void>>(),
       );
       expect(exchangedCodes, ['new-code']);
@@ -228,7 +228,7 @@ void main() {
       final state = Uri.encodeQueryComponent(start());
       browser.location = callback(query.replaceAll('{state}', state));
       var exchanged = false;
-      final result = await client.completeLogin<void>(
+      final result = await client.completeSignIn<void>(
         exchangeCode: (_) async {
           exchanged = true;
           return const UaePassSuccess(null);
@@ -300,7 +300,7 @@ void main() {
     final state = Uri.encodeQueryComponent(start());
     browser.location = callback('code=fixture-code&state=$state');
     expect(
-      await client.completeLogin<void>(
+      await client.completeSignIn<void>(
         exchangeCode: (_) async => throw StateError('fixture'),
       ),
       isA<UaePassFailure<void>>().having(

@@ -25,7 +25,7 @@ final class UaePassWebClient {
   /// Starts authorization by navigating the current tab to UAE PASS.
   ///
   /// Success means navigation was requested. Complete the new page's attempt
-  /// with [completeAuthorization] or [completeLogin] at startup.
+  /// with [completeAuthorization] or [completeSignIn] at startup.
   UaePassResult<void> startAuthorization({Locale locale = const Locale('en')}) {
     final browser = UaePassBrowser.instance;
     final redirect = configuration.redirectUri;
@@ -114,7 +114,7 @@ final class UaePassWebClient {
   /// Completes a callback and exchanges its grant for an app-owned session.
   ///
   /// Returns `null` when this page load is outside the authorization callback.
-  Future<UaePassResult<T>?> completeLogin<T>({
+  Future<UaePassResult<T>?> completeSignIn<T>({
     required UaePassCodeExchange<T> exchangeCode,
   }) async {
     final result = completeAuthorization();

@@ -45,7 +45,7 @@ void main() {
 
     await tester.tap(signing);
     await tester.pumpAndSettle();
-    expect(find.byType(UaePassSigningButton), findsOneWidget);
+    expect(find.byType(UaePassSignDocumentButton), findsOneWidget);
     await tester.tap(find.text('Advanced'));
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -110,7 +110,7 @@ void main() {
     );
     await tester.tap(find.text('Advanced'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(UaePassSigningButton));
+    await tester.tap(find.byType(UaePassSignDocumentButton));
     await tester.pumpAndSettle();
     expect(find.text(backendUnavailableMessage(false)), findsOneWidget);
     expect(Uri.parse(requests.single.path).queryParameters, {
@@ -202,7 +202,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byType(UaePassSigningButton));
+    await tester.tap(find.byType(UaePassSignDocumentButton));
     await tester.pumpAndSettle();
     expect(starts.single.code, 'fixture-code');
     expect(checks, 1);
