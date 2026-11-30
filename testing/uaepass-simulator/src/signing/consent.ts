@@ -85,10 +85,12 @@ document.getElementById('${qualifiedForm}').addEventListener('formdata', ({ form
     <button id="${authorizeButton}" name="${authorizeButton}" value="${copy.authorizeValue}">${copy.authorizeValue}</button>
     <button id="${denyButton}" name="${denyButton}" value="${copy.cancelValue}" formnovalidate>${copy.cancelLabel}</button>
   </div>
-</form>`, job.appOrigin, 'standard', { language: copy.language, script });
+</form>`, job.appOrigin, 'standard', {
+        language: copy.language, script,
+        // Staging omits CSP here so the finish callback can redirect to the frontend's origin.
+        includeContentSecurityPolicy: false,
+      });
       response.headers.set('Content-Type', 'text/html;charset=UTF-8');
-      // Staging omits CSP here so the finish callback can redirect to the frontend's origin.
-      response.headers.delete('Content-Security-Policy');
       return response;
     }
     const phone = simulatedPhone(copy.request, job.filename, 'sign', {
