@@ -52,4 +52,3 @@ When the optional demo's exchange interface changes, run both sets of checks and
 
 - Verify UAE PASS app handoff and the embedded-browser fallback on Android and iOS in staging. [Flutter staging demo](packages/flutter/example/README.md)
 - Verify Flutter Web approval, cancellation, backend exchange, and logout in English and Arabic. Include a cold browser return and confirm the code exchange starts within 10 seconds. [Demo backend exchange](packages/flutter/example/README.md#optional-backend-exchange) · [UAE PASS exchange timing](https://docs.uaepass.ae/faq/common-integration-issues)
-- Confirm that the official button artwork may be redistributed with the package.

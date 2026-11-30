@@ -1,4 +1,4 @@
-## Unreleased
+## 0.3.0
 
 - **Breaking change.** The signing client obtains and renews its service access token internally. Remove calls to `getAccessToken()`, imports of `UaePassSigningToken`, and the token argument to `createProcess(input)`, `getProcessResult(processId)`, `downloadSignedPdf(documentId)`, and `deleteProcess(processId)`. Use one signing client per transaction.
 
