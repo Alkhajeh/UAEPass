@@ -1,8 +1,12 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import * as artwork from '../src/buttonArtwork';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { UaePassClient, UaePassSigningClient } from '../src/client';
-import { UaePassSignInButton, UaePassSignDocumentButton } from '../src/buttons';
+import {
+  UaePassButtonArtwork,
+  UaePassSignInButton,
+  UaePassSignDocumentButton,
+} from '../src/buttons';
 import { isInstalled } from '../src/handoff';
 import { attach, type Session } from '../src/session';
 jest.mock('react-native-url-polyfill', () => ({ URL: global.URL }));
@@ -31,7 +35,10 @@ beforeEach(() => {
     active = next;
   });
 });
-afterEach(() => detach());
+afterEach(() => {
+  detach();
+  jest.restoreAllMocks();
+});
 const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
 function finishGrant() {
   const s = active!;
@@ -132,13 +139,37 @@ test('compact height switches sign-in artwork to a logo while keeping its access
   await act(async () =>
     container.props.onLayout({ nativeEvent: { layout: { height: 35, width: 220 } } }),
   );
-  expect(
-    StyleSheet.flatten(container.queryAll((node) => node.type.includes('Image'))[0].props.style),
-  ).toMatchObject({
-    width: 35,
-    height: 35,
-  });
+  const svg = container.queryAll((node) => node.type.includes('SvgView'))[0];
+  expect(svg.parent?.props.style).toMatchObject({ width: 35, height: 35 });
   expect(screen.getByRole('button', { name: 'Sign in with UAE PASS' })).toBeTruthy();
+});
+test('the static preview exposes the localized artwork at its logical dimensions', async () => {
+  const view = await render(
+    <UaePassButtonArtwork
+      content="authorize"
+      locale="ar-AE"
+      shape="fullyRounded"
+      style="black"
+      state="focused"
+    />,
+  );
+  const preview = screen.getByRole('image', { name: 'طلب المشاركة عبر الهوية الرقمية' });
+  expect(preview.props.style).toMatchObject({ width: 323.75, height: 50 });
+  await view.rerender(<UaePassButtonArtwork content="logoOnly" locale="en" state="disabled" />);
+  expect(screen.getByRole('image', { name: 'Sign in with UAE PASS' }).props.style).toMatchObject({
+    width: 50,
+    height: 50,
+  });
+});
+test('focus and disable select the official states on the interactive signing button', async () => {
+  const draw = jest.spyOn(artwork, 'buttonArtwork');
+  const view = await render(<UaePassSignDocumentButton locale="ar" onPress={() => {}} />);
+  expect(draw).toHaveBeenLastCalledWith('sign', 'ar', 'rounded', 'whiteOutline', 'active');
+  const button = screen.getByRole('button', { name: 'وقع بالهوية الرقمية' });
+  await fireEvent(button, 'focus');
+  expect(draw).toHaveBeenLastCalledWith('sign', 'ar', 'rounded', 'whiteOutline', 'focused');
+  await view.rerender(<UaePassSignDocumentButton locale="ar" style="black" />);
+  expect(draw).toHaveBeenLastCalledWith('sign', 'ar', 'rounded', 'black', 'disabled');
 });
 test('signing button invokes the host action and exposes its localized disabled state', async () => {
   const onPress = jest.fn();

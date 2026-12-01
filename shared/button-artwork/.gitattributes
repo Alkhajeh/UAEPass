@@ -1,0 +1,4 @@
+# The manifest identifies provider files by their original bytes.
+*.svg -text
+*.png binary
+*.json text eol=lf

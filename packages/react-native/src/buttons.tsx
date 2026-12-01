@@ -1,12 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Image, Pressable, useColorScheme, View } from 'react-native';
+import React, { memo, useEffect, useRef, useState } from 'react';
+import { Pressable, useColorScheme, View } from 'react-native';
+import { SvgXml } from 'react-native-svg';
 import { language, UaePassClient } from './client';
 import type { Grant, Result } from './protocol';
 import {
   buttonArtwork,
+  buttonLabel,
   type Content,
   type ButtonContent,
   type ButtonShape,
+  type ButtonState,
   type ButtonStyle,
 } from './buttonArtwork';
 interface Appearance {
@@ -14,20 +17,67 @@ interface Appearance {
   shape?: ButtonShape;
   style?: ButtonStyle;
 }
-const labels = {
-  signIn: { en: ['Sign in with UAE PASS', 264], ar: ['تسجيل الدخول بالهوية الرقمية', 304] },
-  login: { en: ['Login with UAE PASS', 253], ar: ['تسجيل الدخول بالهوية الرقمية', 304] },
-  registerAccount: {
-    en: ['Register Account with UAE PASS', 356],
-    ar: ['إنشاء حساب بالهوية الرقمية', 284],
-  },
-  signUp: { en: ['Sign up with UAE PASS', 270], ar: ['إنشاء حساب بالهوية الرقمية', 284] },
-  authorize: {
-    en: ['Authorize Using UAE PASS', 301.75],
-    ar: ['طلب المشاركة عبر الهوية الرقمية', 323.75],
-  },
-  sign: { en: ['Sign with UAE PASS', 244], ar: ['وقع بالهوية الرقمية', 225] },
-} as const;
+function useButtonStyle(style?: ButtonStyle): ButtonStyle {
+  const dark = useColorScheme() === 'dark';
+  return style ?? (dark ? 'white' : 'whiteOutline');
+}
+const ArtworkImage = memo(function ArtworkImage({
+  content,
+  lang,
+  shape,
+  style,
+  state,
+  width,
+  height,
+  label,
+}: {
+  content: Content;
+  lang: 'en' | 'ar';
+  shape: ButtonShape;
+  style: ButtonStyle;
+  state: ButtonState;
+  width: number;
+  height: number;
+  label?: string;
+}) {
+  const xml = buttonArtwork(content, lang, shape, style, state);
+  return (
+    <View
+      accessible={label !== undefined}
+      accessibilityRole={label === undefined ? undefined : 'image'}
+      accessibilityLabel={label}
+      style={{ width, height, maxWidth: '100%', alignSelf: 'center' }}
+    >
+      <SvgXml accessible={false} xml={xml} width="100%" height="100%" />
+    </View>
+  );
+});
+
+/** Static artwork for previews of the official button and its interaction states. */
+export function UaePassButtonArtwork({
+  content = 'signIn',
+  locale,
+  shape = 'rounded',
+  style,
+  state = 'active',
+}: Appearance & { content?: Content; state?: ButtonState }) {
+  const lang = language(locale);
+  const resolvedStyle = useButtonStyle(style);
+  const { text, width } = buttonLabel(content, lang);
+  return (
+    <ArtworkImage
+      content={content}
+      lang={lang}
+      shape={shape}
+      style={resolvedStyle}
+      state={state}
+      width={content === 'logoOnly' ? 50 : width}
+      height={50}
+      label={text}
+    />
+  );
+}
+
 function Button({
   content,
   locale,
@@ -38,10 +88,10 @@ function Button({
 }: Appearance & { content: Content; onPress?: () => void; busy?: boolean }) {
   const lang = language(locale),
     ar = lang === 'ar',
-    dark = useColorScheme() === 'dark';
+    resolvedStyle = useButtonStyle(style);
   const [bounds, setBounds] = useState({ width: Infinity, height: 60 }),
     [focused, setFocused] = useState(false);
-  const [label, artworkWidth] = labels[content === 'logoOnly' ? 'signIn' : content][lang];
+  const { text: label, width: artworkWidth } = buttonLabel(content, lang);
   const ratio = artworkWidth / 50;
   const textHeight = Math.min(50, bounds.width / (ratio + 0.2), bounds.height / 1.2);
   const icon =
@@ -81,18 +131,14 @@ function Button({
         }}
       >
         {({ pressed }) => (
-          <Image
-            accessible={false}
-            resizeMode="contain"
-            fadeDuration={0}
-            source={buttonArtwork(
-              icon ? 'logoOnly' : content,
-              lang,
-              shape,
-              style ?? (dark ? 'white' : 'whiteOutline'),
-              !onPress ? 'disabled' : pressed ? 'pressed' : focused ? 'focused' : 'active',
-            )}
-            style={{ width: icon ? height : height * ratio, height }}
+          <ArtworkImage
+            content={icon ? 'logoOnly' : content}
+            lang={lang}
+            shape={shape}
+            style={resolvedStyle}
+            state={!onPress ? 'disabled' : pressed ? 'pressed' : focused ? 'focused' : 'active'}
+            width={icon ? height : height * ratio}
+            height={height}
           />
         )}
       </Pressable>

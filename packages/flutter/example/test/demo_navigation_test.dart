@@ -4,6 +4,9 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+// ignore: implementation_imports
+import 'package:uaepass/src/branding/button_artwork.dart'
+    show UaePassArtworkImage;
 import 'package:uaepass/uaepass.dart';
 import 'package:uaepass_example/home/demo_home.dart';
 import 'package:uaepass_example/main.dart';
@@ -412,6 +415,17 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('Explore buttons'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<UaePassArtworkImage>(find.byType(UaePassArtworkImage))
+          .variant,
+      'sign_in/en/rounded_white_outline_active',
+    );
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
     await tester.tap(find.text('العربية'));
     await tester.pumpAndSettle();
     expect(find.text('مثال الهوية الرقمية'), findsOneWidget);
@@ -436,21 +450,14 @@ void main() {
     expect(find.text('كبسولة'), findsOneWidget);
     expect(find.text('زوايا قائمة'), findsOneWidget);
 
-    String artworkPath(Image image) => switch (image.image) {
-      AssetImage(:final assetName) => assetName,
-      ExactAssetImage(:final assetName) => assetName,
-      _ => fail('Unexpected button artwork provider'),
-    };
-    String activeAsset() =>
-        artworkPath(tester.widget(find.byType(Image).first));
-    expect(
-      activeAsset(),
-      endsWith('sign_in/ar/rounded_white_outline_active.png'),
-    );
-    expect(find.byType(Image), findsOneWidget);
+    String activeAsset() => tester
+        .widget<UaePassArtworkImage>(find.byType(UaePassArtworkImage).first)
+        .variant;
+    expect(activeAsset(), endsWith('sign_in/ar/rounded_white_outline_active'));
+    expect(find.byType(UaePassArtworkImage), findsOneWidget);
     await tester.tap(find.text('داكنة'));
     await tester.pumpAndSettle();
-    expect(activeAsset(), endsWith('sign_in/ar/rounded_white_active.png'));
+    expect(activeAsset(), endsWith('sign_in/ar/rounded_white_active'));
 
     Future<void> choose(Finder menu, String label) async {
       await tester.tap(menu);
@@ -470,12 +477,17 @@ void main() {
     final states = find.text('حالات التفاعل');
     await tester.tap(states);
     await tester.pumpAndSettle();
-    expect(tester.widgetList<Image>(find.byType(Image)).map(artworkPath), [
-      endsWith('authorize/ar/fully_rounded_black_active.png'),
-      endsWith('authorize/ar/fully_rounded_black_focused.png'),
-      endsWith('authorize/ar/fully_rounded_black_active.png'),
-      endsWith('authorize/ar/fully_rounded_white_outline_disabled.png'),
-    ]);
+    expect(
+      tester
+          .widgetList<UaePassArtworkImage>(find.byType(UaePassArtworkImage))
+          .map((image) => image.variant),
+      [
+        endsWith('authorize/ar/fully_rounded_black_active'),
+        endsWith('authorize/ar/fully_rounded_black_focused'),
+        endsWith('authorize/ar/fully_rounded_black_pressed'),
+        endsWith('authorize/ar/fully_rounded_black_disabled'),
+      ],
+    );
     expect(find.text('في حالة التركيز'), findsOneWidget);
     expect(find.text('تم الضغط'), findsOneWidget);
     expect(find.text('معطّل'), findsOneWidget);
@@ -491,7 +503,7 @@ void main() {
     expect(find.text('دائرة'), findsOneWidget);
     expect(find.text('مربع'), findsOneWidget);
     expect(find.text('كبسولة'), findsNothing);
-    expect(activeAsset(), endsWith('icon/fully_rounded_black_active.png'));
+    expect(activeAsset(), endsWith('icon/fully_rounded_black_active'));
 
     String? clipboard;
     final messenger =

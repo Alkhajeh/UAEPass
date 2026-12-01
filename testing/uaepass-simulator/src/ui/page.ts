@@ -5,7 +5,7 @@ import { registrationStyle, style } from './styles.js';
 // Shared page shell for every simulated provider page and the playground.
 
 export const fingerprintPath = '/_simulator/fingerprint.png';
-const fingerprintArtwork = new URL('../../../../../packages/flutter/assets/buttons/icon/3.0x/rounded_white_active.png', import.meta.url);
+const fingerprintArtwork = new URL('../../../../../shared/button-artwork/references/png/icon/rounded_white_active@3x.png', import.meta.url);
 export const fingerprintMark = html`<span class="fingerprint"><img src="${fingerprintPath}" alt="" width="144" height="150"></span>`;
 
 export async function fingerprintImage(_request: Request): Promise<Response> {

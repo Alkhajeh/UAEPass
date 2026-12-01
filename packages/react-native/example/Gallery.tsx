@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import { setStringAsync } from 'expo-clipboard';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import {
+  UaePassButtonArtwork,
   type ButtonShape,
   type ButtonContent,
   type ButtonStyle,
 } from '@alkhajeh/uaepass-react-native';
-// The first-party gallery displays the exact packaged variants, including interaction states.
-import { buttonArtwork } from '@alkhajeh/uaepass-react-native/dist/buttonArtwork';
 import { type Locale } from './backend';
 import { Action, Choices, translate, useStyles } from './ui';
 
@@ -74,17 +73,13 @@ export function Gallery({ locale }: { locale: Locale }) {
     '/>',
   ].join('\n');
   function preview(state: 'active' | keyof typeof states) {
-    const source = buttonArtwork(content, locale, shape, color, state);
-    const size = Image.resolveAssetSource(source);
-    if (!size?.width || !size.height) return null;
-    const { width, height } = size;
     return (
-      <Image
-        accessible
-        accessibilityLabel={contentLabels[content][i]}
-        source={source}
-        resizeMode="contain"
-        style={{ width: (50 * width) / height, maxWidth: '100%', height: 50, alignSelf: 'center' }}
+      <UaePassButtonArtwork
+        content={content}
+        locale={locale}
+        shape={shape}
+        style={color}
+        state={state}
       />
     );
   }

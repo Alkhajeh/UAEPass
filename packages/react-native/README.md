@@ -12,13 +12,13 @@ During development, build and pack the library with `npm ci && npm pack` in `pac
 npm install /path/to/alkhajeh-uaepass-react-native-0.1.0.tgz
 ```
 
-The archive includes the native modules, generated TypeScript declarations, and Metro artwork. The SDK uses `react-native-pdf` and `react-native-blob-util` to display signing documents, and `react-native-safe-area-context` to keep modal controls clear of system bars.
+The archive includes the native modules, generated TypeScript declarations, and the shared UAE PASS vector artwork. The SDK uses `react-native-pdf` and `react-native-blob-util` to display signing documents, and `react-native-safe-area-context` to keep modal controls clear of system bars.
 
 Register the **HTTPS redirect URI** for your mobile client with UAE PASS. The SDK intercepts it in the WebView and validates the returned state and registered redirect. Use the exact same URI for the backend exchange. Choose a separate lowercase **custom callback scheme** unique to your app for the return from the installed UAE PASS app. This example uses `ae.example.myapp`.
 
 ### Expo
 
-The SDK uses `react-native-webview` as a required peer. With npm’s default settings, installing the archive also installs a compatible WebView, and Expo SDK 58 autolinks it on both platforms. Add the config plugin to your app configuration and rebuild the development client. [Example guide](example/README.md)
+The SDK shares the app’s `react-native-svg` and `react-native-webview` through required peer dependencies. Use `npx expo install react-native-svg react-native-webview` to select versions for your Expo SDK. The SVG peer range is `^15.16.0`. The Expo SDK 58 example uses 15.16.0. Add the config plugin to your app configuration and rebuild the development client. [Example guide](example/README.md)
 
 ```json
 {
@@ -32,13 +32,13 @@ The SDK uses `react-native-webview` as a required peer. With npm’s default set
 
 ### Bare React Native
 
-The React Native Community CLI discovers native modules from the app’s directly declared dependencies. Declare WebView, the PDF viewer, the file adapter, and the safe-area module in the bare app so the CLI links them on both platforms.
+The React Native Community CLI discovers native modules from the app’s directly declared dependencies. Declare WebView, the PDF viewer, the file adapter, the SVG renderer, and the safe-area module in the bare app so the CLI links them on both platforms.
 
 ```sh
-npm install react-native-webview@14.0.1 react-native-pdf@7.0.5 react-native-blob-util@1.2.0 react-native-safe-area-context@5.11.1
+npm install react-native-webview@14.0.1 react-native-pdf@7.0.5 react-native-blob-util@1.2.0 react-native-safe-area-context@5.11.1 react-native-svg@15.16.0
 ```
 
-Autolink the npm modules and install iOS pods. In iOS `Info.plist`, append `uaepass` and `uaepassstg` to `LSApplicationQueriesSchemes` and add your callback scheme to a `CFBundleURLTypes` entry.
+After installing the SVG renderer, reinstall iOS pods and rebuild your native app. In iOS `Info.plist`, append `uaepass` and `uaepassstg` to `LSApplicationQueriesSchemes` and add your callback scheme to a `CFBundleURLTypes` entry.
 
 ```xml
 <key>LSApplicationQueriesSchemes</key>
@@ -146,7 +146,13 @@ For document review, the SDK fetches the PDF using the approval WebView session 
 
 Reserve at least 190 × 60 layout points for sign-in in either language, or 220 × 60 for all text variants. With less space, sign-in and login can use logo-only artwork while retaining their localized accessible names.
 
-The package generates assets from the repository's [artwork manifest](../flutter/assets/button-artwork.json) and ships a copy of the manifest in the tarball.
+The SDK draws the official English and Arabic letter outlines and fingerprint from the shared offline catalog. The npm archive includes the catalog and `vector-assets/provenance.json`, which identifies the source archives and content hashes. [Shared artwork manifest](https://github.com/Alkhajeh/UAEPass/blob/main/shared/button-artwork/manifest.json)
+
+If your app imported individual PNGs, replace each import with a button component or a static preview. Use `UaePassButtonArtwork` from the package root to display a preview. It accepts the same locale, shape, and style options, all sign-in content choices plus `sign`, and an optional `state` of `active`, `focused`, `pressed`, or `disabled`.
+
+```tsx
+<UaePassButtonArtwork content="sign" locale="ar" style="whiteOutline" state="focused" />
+```
 
 ## Development
 

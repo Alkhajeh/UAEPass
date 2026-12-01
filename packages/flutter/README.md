@@ -266,6 +266,8 @@ The backend owns the upload limit, signature level and appearance, and finalizat
 
 ## Button options
 
+Use `UaePassSignInButton` on mobile, `UaePassWebSignInButton` on web, and `UaePassSignDocumentButton` for signing. If your app loaded a PNG directly from `packages/uaepass/assets/buttons/`, replace that reference with the corresponding widget and select the wording, shape, style, and language below. The package supplies the artwork through these widgets. Flutter Web downloads the selected wording, language, and shape together so its interaction states can reuse the same download.
+
 | Option | Values |
 | --- | --- |
 | `content` for sign-in | `UaePassSignInButtonContent.signIn` (default), `login`, `registerAccount`, `signUp`, `authorize`, or `logoOnly` |

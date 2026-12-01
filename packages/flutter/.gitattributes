@@ -1,0 +1,3 @@
+assets/*.json text eol=lf
+assets/web-buttons/*.json text eol=lf
+lib/src/branding/button_metadata.g.dart text eol=lf

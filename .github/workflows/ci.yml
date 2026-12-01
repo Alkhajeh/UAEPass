@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      artwork: ${{ steps.filter.outputs.artwork }}
       dotnet: ${{ steps.filter.outputs.dotnet }}
       react_native: ${{ steps.filter.outputs.react_native }}
       flutter: ${{ steps.filter.outputs.flutter }}
@@ -32,38 +33,45 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
         run: |
-          # Pushes to main run every package. Pull requests run the packages
-          # they change, and workflow changes run everything.
-          if [ "$EVENT_NAME" != pull_request ]; then
-            echo 'dotnet=true' >> "$GITHUB_OUTPUT"
-            echo 'react_native=true' >> "$GITHUB_OUTPUT"
-            echo 'flutter=true' >> "$GITHUB_OUTPUT"
-            echo 'node=true' >> "$GITHUB_OUTPUT"
-            echo 'simulator=true' >> "$GITHUB_OUTPUT"
-            exit 0
+          files=''
+          if [[ "$EVENT_NAME" == pull_request ]]; then
+            # Compare the PR merge commit to its base, including both sides of renames.
+            files="$(git diff --name-only --no-renames HEAD^1 HEAD)"
+            printf '%s\n' "$files"
           fi
-          # The pull request checkout is a merge commit; its first parent is
-          # the base branch.
-          files="$(git diff --name-only HEAD^1 HEAD)"
-          printf '%s\n' "$files"
-          changed() { grep -Eq "$1" <<< "$files"; }
-          dotnet=false
-          react_native=false
-          flutter=false
-          node=false
-          simulator=false
-          if changed '^\.github/'; then flutter=true; node=true; simulator=true; dotnet=true; react_native=true; fi
-          if changed '^packages/flutter/'; then flutter=true; fi
-          if changed '^(packages/dotnet/|testing/uaepass-simulator/)'; then dotnet=true; fi
-          if changed '^packages/node/'; then node=true; fi
-          # The simulator serves the fingerprint icon from the Flutter button artwork.
-          if changed '^(testing/uaepass-simulator/|packages/flutter/assets/)'; then simulator=true; fi
-          if changed '^(packages/react-native/|packages/flutter/assets/)'; then react_native=true; fi
-          echo "dotnet=$dotnet" >> "$GITHUB_OUTPUT"
-          echo "react_native=$react_native" >> "$GITHUB_OUTPUT"
-          echo "flutter=$flutter" >> "$GITHUB_OUTPUT"
-          echo "node=$node" >> "$GITHUB_OUTPUT"
-          echo "simulator=$simulator" >> "$GITHUB_OUTPUT"
+
+          select_check() {
+            if [[ "$EVENT_NAME" != pull_request ]] || grep -Eq "^(\.github/|$2)" <<< "$files"; then
+              echo "$1=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$1=false" >> "$GITHUB_OUTPUT"
+            fi
+          }
+
+          shared='shared/button-artwork/'
+          select_check artwork "$shared|packages/flutter/(assets/|tool/sync_button_artwork\.py$|lib/src/branding/)"
+          select_check dotnet 'packages/dotnet/|testing/uaepass-simulator/'
+          select_check flutter "$shared|packages/flutter/"
+          select_check node 'packages/node/'
+          select_check react_native "$shared|packages/react-native/"
+          select_check simulator "$shared|testing/uaepass-simulator/"
+
+  artwork:
+    name: Verify generated artwork
+    needs: changes
+    if: needs.changes.outputs.artwork == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python -m pip install resvg-py==0.5.0
+      - run: python shared/button-artwork/tools/generate.py --check
+      - run: python packages/flutter/tool/sync_button_artwork.py --check
 
   dotnet:
     needs: changes
@@ -93,7 +101,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, flutter, node, dotnet, simulator, react-native]
+    needs: [changes, artwork, flutter, node, dotnet, simulator, react-native]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
