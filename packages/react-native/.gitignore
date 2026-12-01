@@ -3,7 +3,10 @@ node_modules/
 dist/
 assets/
 src/artwork.generated.ts
+src/buttonLabels.generated.ts
 *.tgz
 example/.expo/
 example/android/
 example/ios/
+
+vector-assets/

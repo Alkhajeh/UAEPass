@@ -6,6 +6,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart' show PdfViewer;
+import 'package:uaepass/src/branding/button_artwork.dart'
+    show UaePassArtworkImage;
 import 'package:uaepass/src/signing/review_document_page.dart';
 import 'package:uaepass/uaepass.dart';
 import 'package:webview_flutter/webview_flutter.dart' show WebViewController;
@@ -839,8 +841,10 @@ void main() {
       find.bySemanticsLabel('تسجيل الدخول بالهوية الرقمية'),
       findsOneWidget,
     );
-    final icon = tester.widget<Image>(find.byType(Image)).image as AssetImage;
-    expect(icon.assetName, endsWith('icon/rounded_white_outline_active.png'));
+    final icon = tester.widget<UaePassArtworkImage>(
+      find.byType(UaePassArtworkImage),
+    );
+    expect(icon.variant, 'icon/rounded_white_outline_active');
     await tester.tap(button);
     await tester.pumpAndSettle();
     await redirect(tester, code: 'button-grant');
@@ -901,13 +905,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.bySemanticsLabel(label), findsOneWidget);
-      final artwork = tester.widget<Image>(find.byType(Image)).image;
-      final assetName = switch (artwork) {
-        AssetImage(:final assetName) ||
-        ExactAssetImage(:final assetName) => assetName,
-        _ => fail('Unexpected button artwork provider'),
-      };
-      expect(assetName, contains('/$directory/en/'));
+      final artwork = tester.widget<UaePassArtworkImage>(
+        find.byType(UaePassArtworkImage),
+      );
+      expect(artwork.variant, startsWith('$directory/en/'));
 
       await tester.tap(find.byType(TextButton));
       await tester.pumpAndSettle();

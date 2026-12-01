@@ -1,0 +1,24 @@
+{
+  "manifest": "shared/button-artwork/manifest.json",
+  "manifestSha256": "58e33f6f8ef8b58fd88635208499345f634319f684c1f4a998766d82d5af19ba",
+  "archives": [
+    {
+      "archive": "UAE PASS Buttons.zip",
+      "source": "https://docs.uaepass.ae/guidelines/design-guidelines/button-guidelines/button-assets",
+      "sha256": "e8cc099e2b662cf643b8c33d6c6e6432f4aa9b552b6575aa5fc2ce769a581122"
+    },
+    {
+      "archive": "UAE_PASS_Buttons_PNGs-2.zip",
+      "source": "https://docs.uaepass.ae/guidelines/design-guidelines/uaepass-button-guideline",
+      "sha256": "1c0efa21f638a7054305029ac3aee70e8c3dd462188a0d9ac38370490931a707"
+    },
+    {
+      "archive": "SVGs.zip",
+      "source": "https://docs.uaepass.ae/guidelines/design-guidelines/uaepass-button-guideline",
+      "sha256": "559eb6f3e8c466b2ac6b27f555bb6575ee5bd28fe2c18a9d566ace40028033dc"
+    }
+  ],
+  "catalogSha256": "cdb226383f4e904d93123e9ef2de3dd621a46a7f14ff29a474dc20afb9184686",
+  "variants": 468,
+  "drawings": 384
+}

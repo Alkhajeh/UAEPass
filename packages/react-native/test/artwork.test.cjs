@@ -1,47 +1,52 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const root = path.resolve(__dirname, '..');
-const flutter = path.resolve(root, '../flutter');
-const manifest = JSON.parse(fs.readFileSync(path.join(flutter, 'assets/button-artwork.json')));
-test('all 468 artwork combinations resolve to the official density family', () => {
-  const generated = fs.readFileSync(path.join(root, 'src/artwork.generated.ts'), 'utf8');
-  const labels = [
-    'icon',
-    ...['sign_in', 'login', 'register_account', 'sign_up', 'authorize', 'sign'].flatMap((k) => [
-      k + '/en',
-      k + '/ar',
-    ]),
-  ];
-  let count = 0;
-  for (const label of labels)
-    for (const shape of ['rounded', 'fully_rounded', 'square_corners'])
-      for (const style of ['white', 'white_outline', 'black'])
-        for (const state of ['active', 'focused', 'pressed', 'disabled']) {
-          const key = label + '/' + [shape, style, state].join('_'),
-            entry = manifest.buttons[key];
-          const family = entry.asset.slice('assets/buttons/'.length, -4),
-            name = family.replaceAll('/', '_');
-          assert.ok(
-            generated.includes(JSON.stringify(key) + ': require("../assets/' + name + '.png")'),
-            key,
-          );
-          for (const density of Object.keys(manifest.buttons[family].sources)) {
-            const original = path.join(
-              flutter,
-              path.dirname(entry.asset),
-              ['2x', '3x'].includes(density) ? density[0] + '.0x' : '',
-              path.basename(entry.asset),
-            );
-            const copy = path.join(
-              root,
-              'assets',
-              name + (density === '1x' ? '' : '@' + density) + '.png',
-            );
-            assert.ok(fs.readFileSync(original).equals(fs.readFileSync(copy)), key + ' ' + density);
-          }
-          count++;
-        }
-  assert.equal(count, 468);
+const { readFileSync } = require('node:fs');
+const { resolve } = require('node:path');
+const { createHash } = require('node:crypto');
+const { buttonArtwork, buttonLabel } = require('../dist/buttonArtwork');
+
+const shared = resolve(__dirname, '../../../shared/button-artwork');
+const assets = resolve(__dirname, '../vector-assets');
+const sourceBytes = readFileSync(resolve(shared, 'manifest.json'));
+const source = JSON.parse(sourceBytes);
+const catalogBytes = readFileSync(resolve(assets, 'button-vectors.json'));
+const catalog = JSON.parse(catalogBytes);
+const camel = (value) => value.replace(/_(.)/g, (_, c) => c.toUpperCase());
+
+test('the package copies the shared native catalog and its provenance exactly', () => {
+  const provenance = readFileSync(resolve(assets, 'provenance.json'));
+  assert.deepEqual(provenance, readFileSync(resolve(shared, 'generated/manifest.json')));
+  assert.deepEqual(
+    catalogBytes,
+    readFileSync(resolve(shared, 'generated/native/button-vectors.json')),
+  );
+  const { catalogSha256, manifestSha256 } = JSON.parse(provenance);
+  assert.equal(createHash('sha256').update(catalogBytes).digest('hex'), catalogSha256);
+  assert.equal(createHash('sha256').update(sourceBytes).digest('hex'), manifestSha256);
+});
+
+test('every button draws the canonical official artwork with its shared label and layout', () => {
+  assert.equal(Object.keys(catalog.variants).length, 468);
+  assert.equal(catalog.drawings.length, 384);
+  assert.deepEqual(Object.keys(catalog.variants).sort(), Object.keys(source.variants).sort());
+  for (const [key, canonical] of Object.entries(source.variants)) {
+    const [, action, language, shape, style, state] = key.match(
+      /^(\w+)\/(?:(ar|en)\/)?(fully_rounded|rounded|square_corners)_(white_outline|white|black)_(\w+)$/,
+    );
+    const index = catalog.variants[key];
+    assert.ok(Number.isInteger(index), key);
+    assert.equal(index, catalog.variants[canonical], key);
+    const content = action === 'icon' ? 'logoOnly' : camel(action);
+    const [width, height, parts] = catalog.drawings[index];
+    for (const locale of language ? [language] : ['en', 'ar']) {
+      const xml = buttonArtwork(content, locale, camel(shape), camel(style), state);
+      assert.equal(xml, parts.map((p) => catalog.fragments[p]).join(''));
+      assert.ok(xml.includes(`viewBox="0 0 ${width} ${height}"`), key);
+      assert.match(xml, /<path /);
+      assert.deepEqual(
+        buttonLabel(content, locale),
+        source.labels[action === 'icon' ? 'sign_in' : action][locale],
+      );
+    }
+  }
 });

@@ -14,6 +14,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_svg: ^2.5.1
   flutter_web_plugins:
     sdk: flutter
   http: ^1.6.0
@@ -42,16 +43,7 @@ flutter:
         fileName: src/platform/web_plugin.dart
 
   assets:
-    - assets/buttons/authorize/ar/
-    - assets/buttons/authorize/en/
-    - assets/buttons/icon/
-    - assets/buttons/login/ar/
-    - assets/buttons/login/en/
-    - assets/buttons/register_account/ar/
-    - assets/buttons/register_account/en/
-    - assets/buttons/sign/ar/
-    - assets/buttons/sign/en/
-    - assets/buttons/sign_in/ar/
-    - assets/buttons/sign_in/en/
-    - assets/buttons/sign_up/ar/
-    - assets/buttons/sign_up/en/
+    - path: assets/button-vectors.json
+      platforms: [android, ios, macos, windows, linux]
+    - path: assets/web-buttons/
+      platforms: [web]

@@ -1,9 +1,12 @@
 import 'dart:math' as math;
 
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../localization/locale.dart';
-import 'button_asset_aliases.dart';
+import 'button_vector_loader.dart';
+
+part 'button_metadata.g.dart';
 
 /// The official artwork to display when starting UAE PASS authentication.
 enum UaePassSignInButtonContent {
@@ -26,63 +29,25 @@ UaePassButtonLabel? signInButtonLabel(UaePassSignInButtonContent content) =>
 
 /// The button wordings provided by the UAE PASS artwork.
 enum UaePassButtonLabel {
-  signIn(
-    'sign_in',
-    264,
-    304,
-    'Sign in with UAE PASS',
-    'تسجيل الدخول بالهوية الرقمية',
-  ),
-  login(
-    'login',
-    253,
-    304,
-    'Login with UAE PASS',
-    'تسجيل الدخول بالهوية الرقمية',
-  ),
-  registerAccount(
-    'register_account',
-    356,
-    284,
-    'Register Account with UAE PASS',
-    'إنشاء حساب بالهوية الرقمية',
-  ),
-  signUp(
-    'sign_up',
-    270,
-    284,
-    'Sign up with UAE PASS',
-    'إنشاء حساب بالهوية الرقمية',
-  ),
-  authorize(
-    'authorize',
-    301.75,
-    323.75,
-    'Authorize Using UAE PASS',
-    'طلب المشاركة عبر الهوية الرقمية',
-  ),
-  sign('sign', 244, 225, 'Sign with UAE PASS', 'وقع بالهوية الرقمية');
+  signIn(_signInWording),
+  login(_loginWording),
+  registerAccount(_registerAccountWording),
+  signUp(_signUpWording),
+  authorize(_authorizeWording),
+  sign(_signWording);
 
-  const UaePassButtonLabel(
-    this._directory,
-    this._englishWidth,
-    this._arabicWidth,
-    this._english,
-    this._arabic,
-  );
+  const UaePassButtonLabel(this._wording);
 
-  final String _directory;
-  final double _englishWidth;
-  final double _arabicWidth;
-  final String _english;
-  final String _arabic;
+  final ({String key, _LocalizedWording en, _LocalizedWording ar}) _wording;
+
+  _LocalizedWording _localized(String language) =>
+      language == 'ar' ? _wording.ar : _wording.en;
 
   /// The label as it appears in the corresponding artwork.
-  String localizedLabel(Locale locale) =>
-      locale.languageCode == 'ar' ? _arabic : _english;
-
-  double? get _assetScale => this == authorize ? 4 : null;
+  String localizedLabel(Locale locale) => _localized(locale.languageCode).text;
 }
+
+typedef _LocalizedWording = ({String text, double width});
 
 /// The shapes provided by the official UAE PASS artwork.
 enum UaePassButtonShape {
@@ -189,9 +154,7 @@ class UaePassArtworkLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final naturalWidth = language == 'ar'
-          ? label._arabicWidth
-          : label._englishWidth;
+      final naturalWidth = label._localized(language).width;
       final aspectRatio = naturalWidth / 50;
       // UAE PASS requires clear space of one tenth of the artwork height.
       final height = math.min(
@@ -247,21 +210,17 @@ class UaePassArtworkImage extends StatelessWidget {
   final double width;
   final double height;
 
-  @override
-  Widget build(BuildContext context) {
-    final directory = icon ? 'icon' : '${label._directory}/$language';
-    final path =
-        '$directory/${shape._assetName}_${style._assetName}_${state.name}';
-    final asset = buttonAssetAliases[path] ?? path;
-    return Image.asset(
-      'assets/buttons/$asset.png',
-      package: 'uaepass',
-      scale: icon ? null : label._assetScale,
-      width: width,
-      height: height,
-      fit: BoxFit.contain,
-      excludeFromSemantics: true,
-      gaplessPlayback: true,
-    );
+  String get variant {
+    final directory = icon ? 'icon' : '${label._wording.key}/$language';
+    return '$directory/${shape._assetName}_${style._assetName}_${state.name}';
   }
+
+  @override
+  Widget build(BuildContext context) => SvgPicture(
+    ButtonVectorLoader(DefaultAssetBundle.of(context), variant),
+    width: width,
+    height: height,
+    fit: BoxFit.contain,
+    excludeFromSemantics: true,
+  );
 }

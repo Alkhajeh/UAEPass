@@ -1,3 +1,7 @@
+## Unreleased
+
+- Bundle the official button drawings in a vector catalog on mobile and load them by wording, language, and shape on web. Apps using the branded widgets keep their existing calls. Replace direct `assets/buttons/` PNG references with the appropriate branded widget.
+
 ## 0.3.0
 
 - **Breaking behavior change.** On Android and iOS, `UaePassSignInButton` stays disabled until the future returned by `onResult` completes. Synchronous callbacks are still supported.

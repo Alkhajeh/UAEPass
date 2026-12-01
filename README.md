@@ -13,6 +13,8 @@ Use each SDK independently. The Flutter and React Native SDKs provide UAE PASS s
 
 To try sign-in and document signing locally with synthetic accounts, run the standalone browser playground. [UAE PASS Simulator](testing/uaepass-simulator/README.md)
 
+Flutter and React Native ship the button artwork with their SDKs. The shared artwork guide covers the supported variants, official downloads and how to regenerate each package’s assets. [Button artwork](shared/button-artwork/README.md)
+
 ## Optional end-to-end staging demo
 
 The Flutter and React Native examples share the staging API for code exchange and sample PDF signing. The Node and ASP.NET Core examples each implement it. [Flutter setup](packages/flutter/example/README.md#optional-backend-exchange) · [React Native setup](packages/react-native/example/README.md#optional-staging-backend) · [Node server](packages/node/example/README.md) · [ASP.NET Core server](packages/dotnet/example/README.md)

@@ -1,6 +1,6 @@
 # UAE PASS React Native example
 
-This Expo development build uses the local React Native SDK on iOS and Android. Expo automatically links the SDK’s WebView, PDF viewer, and file adapter. Choose English or Arabic on the home screen. **Explore buttons** lets you try light and dark backgrounds, inspect interaction states, and copy a React Native snippet. **Preview sign-in outcomes** shows the localized cancellation and failure messages. Both work offline.
+This Expo development build uses the local React Native SDK on iOS and Android. Expo automatically links the SDK’s WebView, PDF viewer, file adapter, and SVG renderer. Choose English or Arabic on the home screen. **Explore buttons** lets you try light and dark backgrounds, inspect interaction states, and copy a React Native snippet. **Preview sign-in outcomes** shows the localized cancellation and failure messages. Both work offline.
 
 ## Run the demo
 

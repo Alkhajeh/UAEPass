@@ -10,7 +10,6 @@ module.exports = defineConfig([
     'ios/**',
     '.build/**',
     'dist/**',
-    'src/artwork.generated.ts',
     'example/.expo/**',
     'example/android/**',
     'example/ios/**',
