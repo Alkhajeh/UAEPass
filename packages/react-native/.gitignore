@@ -1,0 +1,9 @@
+.build/
+node_modules/
+dist/
+assets/
+src/artwork.generated.ts
+*.tgz
+example/.expo/
+example/android/
+example/ios/

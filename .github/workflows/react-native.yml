@@ -1,0 +1,75 @@
+name: React Native checks
+on:
+  workflow_call:
+permissions:
+  contents: read
+
+jobs:
+  sdk:
+    name: React Native SDK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: packages/react-native
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+          cache: npm
+          cache-dependency-path: packages/react-native/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run lint && npm run format:check
+      - run: bash scripts/check-packed.sh
+
+  example:
+    name: Expo example (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: android, runner: ubuntu-latest }
+          - { platform: ios, runner: macos-26 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: packages/react-native/example
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+          cache: npm
+          cache-dependency-path: |
+            packages/react-native/package-lock.json
+            packages/react-native/example/package-lock.json
+      - if: matrix.platform == 'android'
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - run: npm ci && npm run build
+        working-directory: packages/react-native
+      - run: npm ci
+      - run: npm run typecheck
+      - run: |
+          npx expo prebuild --platform ${{ matrix.platform }} --no-install
+          npx expo prebuild --platform ${{ matrix.platform }} --no-install
+          python3 ../scripts/check-registration.py ${{ matrix.platform }}
+      - run: npx expo export --platform ${{ matrix.platform }} --output-dir "${RUNNER_TEMP}/expo-bundle"
+      - if: matrix.platform == 'android'
+        run: ./gradlew :alkhajeh_uaepass-react-native:lintDebug :app:assembleDebug -PreactNativeArchitectures=arm64-v8a
+        working-directory: packages/react-native/example/android
+      - if: matrix.platform == 'ios'
+        run: |
+          pod install
+          xcodebuild -workspace UAEPASSDemo.xcworkspace -scheme UAEPASSDemo -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+        working-directory: packages/react-native/example/ios

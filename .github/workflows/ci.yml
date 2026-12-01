@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       dotnet: ${{ steps.filter.outputs.dotnet }}
+      react_native: ${{ steps.filter.outputs.react_native }}
       flutter: ${{ steps.filter.outputs.flutter }}
       node: ${{ steps.filter.outputs.node }}
       simulator: ${{ steps.filter.outputs.simulator }}
@@ -35,6 +36,7 @@ jobs:
           # they change, and workflow changes run everything.
           if [ "$EVENT_NAME" != pull_request ]; then
             echo 'dotnet=true' >> "$GITHUB_OUTPUT"
+            echo 'react_native=true' >> "$GITHUB_OUTPUT"
             echo 'flutter=true' >> "$GITHUB_OUTPUT"
             echo 'node=true' >> "$GITHUB_OUTPUT"
             echo 'simulator=true' >> "$GITHUB_OUTPUT"
@@ -46,16 +48,19 @@ jobs:
           printf '%s\n' "$files"
           changed() { grep -Eq "$1" <<< "$files"; }
           dotnet=false
+          react_native=false
           flutter=false
           node=false
           simulator=false
-          if changed '^\.github/'; then flutter=true; node=true; simulator=true; dotnet=true; fi
+          if changed '^\.github/'; then flutter=true; node=true; simulator=true; dotnet=true; react_native=true; fi
           if changed '^packages/flutter/'; then flutter=true; fi
           if changed '^(packages/dotnet/|testing/uaepass-simulator/)'; then dotnet=true; fi
           if changed '^packages/node/'; then node=true; fi
           # The simulator serves the fingerprint icon from the Flutter button artwork.
           if changed '^(testing/uaepass-simulator/|packages/flutter/assets/)'; then simulator=true; fi
+          if changed '^(packages/react-native/|packages/flutter/assets/)'; then react_native=true; fi
           echo "dotnet=$dotnet" >> "$GITHUB_OUTPUT"
+          echo "react_native=$react_native" >> "$GITHUB_OUTPUT"
           echo "flutter=$flutter" >> "$GITHUB_OUTPUT"
           echo "node=$node" >> "$GITHUB_OUTPUT"
           echo "simulator=$simulator" >> "$GITHUB_OUTPUT"
@@ -64,6 +69,11 @@ jobs:
     needs: changes
     if: needs.changes.outputs.dotnet == 'true'
     uses: ./.github/workflows/dotnet.yml
+
+  react-native:
+    needs: changes
+    if: needs.changes.outputs.react_native == 'true'
+    uses: ./.github/workflows/react-native.yml
 
   flutter:
     needs: changes
@@ -83,7 +93,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, flutter, node, dotnet, simulator]
+    needs: [changes, flutter, node, dotnet, simulator, react-native]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -1,12 +1,13 @@
 # UAE PASS SDKs
 
-Use each SDK independently. The Flutter SDK provides UAE PASS sign-in and opens signing approval. The Node.js and .NET SDKs handle authorization code exchange, qualified and advanced PDF signing, and signature verification on the backend.
+Use each SDK independently. The Flutter and React Native SDKs provide UAE PASS sign-in and open signing approvals. The Node.js and .NET SDKs handle authorization code exchange, qualified and advanced PDF signing, and signature verification on the backend.
 
 ## SDKs
 
 | SDK | Supported platforms | Get started |
 | --- | --- | --- |
 | Flutter | Android, iOS, Web | [Integration guide](packages/flutter/README.md) · [Example app](packages/flutter/example/README.md) |
+| React Native | Android, iOS | [Integration guide](packages/react-native/README.md) · [Example app](packages/react-native/example/README.md) |
 | Node.js | Backend, Node.js 22+ | [Integration guide](packages/node/README.md) · [PDF signing demo](packages/node/example/README.md#browser-signing-demo) |
 | .NET | Backend, .NET 10+ | [Integration guide](packages/dotnet/README.md) · [ASP.NET Core staging demo](packages/dotnet/example/README.md) |
 
@@ -14,4 +15,4 @@ To try sign-in and document signing locally with synthetic accounts, run the sta
 
 ## Optional end-to-end staging demo
 
-Run the Flutter example with either staging server to try sign-in with code exchange or sign a sample PDF. [.NET server setup](packages/dotnet/example/README.md) · [Node server setup](packages/node/example/README.md) · [Flutter backend setup](packages/flutter/example/README.md#optional-backend-exchange)
+The Flutter and React Native examples share the staging API for code exchange and sample PDF signing. The Node and ASP.NET Core examples each implement it. [Flutter setup](packages/flutter/example/README.md#optional-backend-exchange) · [React Native setup](packages/react-native/example/README.md#optional-staging-backend) · [Node server](packages/node/example/README.md) · [ASP.NET Core server](packages/dotnet/example/README.md)
