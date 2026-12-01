@@ -1,6 +1,6 @@
 # Node staging demo
 
-The demo uses one loopback server on port 8787 for standalone browser signing and for the Flutter example's code exchange and signing. From a source checkout, run these commands in `packages/node`. Copy the environment template on first setup.
+The demo uses one loopback server on port 8787 for standalone browser signing and for code exchange and signing in the Flutter and React Native examples. From a source checkout, run these commands in `packages/node`. Copy the environment template on first setup.
 
 ```sh
 npm ci
@@ -16,7 +16,7 @@ If using the code-exchange route, set `UAEPASS_REDIRECT_URI` in `example/.env` t
 | File | Purpose |
 | --- | --- |
 | `main.mjs` | Reads the environment, creates the SDK clients, and starts the server. |
-| `server.mjs` | `createExampleServer()` and its routes for the browser demo, the Flutter signing API, and the code exchange. |
+| `server.mjs` | `createExampleServer()` and its routes for the browser demo, the app signing API, and the code exchange. |
 | `signing-jobs.mjs` | The signing workflow: create the process, check the result, finalize and verify the PDF, and clean up. |
 | `store.mjs` | In-memory session and transaction store with expiry. A production backend would use a shared store. |
 | `views.mjs` | HTML pages, rendered with an escaping `html` template tag. |
@@ -38,4 +38,4 @@ Open `http://localhost:8787/signing`. Select **العربية** on the welcome p
 
 After your client validates the callback, send the code promptly to `POST http://127.0.0.1:8787/auth/uaepass` with `Content-Type: application/json` and a JSON body of `{"code":"…"}`. HTTP `200` with `{"ok":true}` confirms a successful exchange and profile fetch.
 
-The same loopback server lets the Flutter example use either Qualified or Advanced signing. The Flutter example sends a fresh authorization code for each signing transaction and passes the app language as `locale=en` or `locale=ar`. The server exchanges the code once and binds the expected signer and language to that transaction. Checking the result and fetching the verified PDF require the transaction's expiring bearer credential. On Android and iOS, Flutter intercepts the finish URL. On web, the finish route redirects back to Flutter for the authenticated result check. [Flutter signing setup](../../flutter/example/README.md#sign-a-sample-document)
+The Flutter and React Native examples use this server for Qualified and Advanced signing. Each app sends a fresh authorization code for each signing transaction and passes the app language as `locale=en` or `locale=ar`. The server exchanges the code once and binds the expected signer and language to that transaction. Checking the result and fetching the verified PDF require the transaction's expiring bearer credential. On Android and iOS, the mobile SDK intercepts the finish URL. On Flutter Web, the finish route redirects back to the app for the authenticated result check. [Flutter signing setup](../../flutter/example/README.md#sign-a-sample-document) · [React Native signing setup](../../react-native/example/README.md#sign-and-review-a-document)

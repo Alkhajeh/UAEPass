@@ -4,6 +4,7 @@
 
 - `packages/flutter` is the Android, iOS, and Web plugin. Keep `package:uaepass/uaepass.dart` as the public entry point. [Flutter integration guide](packages/flutter/README.md)
 - `packages/flutter/example` is the runnable Flutter demo. It uses the local plugin and can opt in to the local Node staging backend. [Flutter demo guide](packages/flutter/example/README.md)
+- `packages/react-native` is the Android and iOS React Native SDK. Its Expo example uses the same optional Node staging backend as Flutter. [React Native integration guide](packages/react-native/README.md)
 - `packages/node` is the server-only TypeScript SDK. Use Node.js 22+ and npm from this directory, with its own lockfile. The staging backend example lives in `packages/node/example`. [Node SDK guide](packages/node/README.md)
 - `testing/uaepass-simulator` is a private, synthetic UAE PASS provider for tests and local demos. It is TypeScript with the Node SDK's compiler settings, its own lockfile, and no published package. [Simulator guide](testing/uaepass-simulator/README.md) · [Staging parity tracker](testing/uaepass-simulator/PARITY.md)
 
@@ -25,6 +26,8 @@ npm ci
 npm test
 ```
 
+For React Native changes, run `npm ci`, `npm test`, `npm run lint`, `npm run format:check`, and `bash scripts/check-packed.sh` from `packages/react-native`. The build generates Metro assets from Flutter’s artwork manifest. The example installs the built package locally and uses the SDK’s lint configuration. Run `npm ci`, `npm run lint`, and `npm run typecheck` in the example.
+
 For simulator changes, run the same commands from `testing/uaepass-simulator`. Before a refactor, run `npm run traffic:record`, then `npm run traffic:compare` afterwards to confirm every request and response is unchanged.
 
 For .NET changes, run these commands from `packages/dotnet` with the .NET 10 SDK. The HTTP integration tests use the simulator and require Node.js 22+ and npm. The SDK and staging demo run on .NET alone. [.NET CI workflow](.github/workflows/dotnet.yml)
@@ -41,7 +44,7 @@ bash tools/test-package.sh
 
 If `artifacts` contains multiple versions, pass the newly built `.nupkg` path to `tools/test-package.sh`.
 
-Pull request CI starts in [ci.yml](.github/workflows/ci.yml). It runs a package's checks when files under that package or `.github/` change, and runs every check on pushes to `main`. The simulator's checks also run when the Flutter button artwork changes, because the simulator serves its icon. The `ci-ok` job is the one required check.
+Pull request CI starts in [ci.yml](.github/workflows/ci.yml). It runs a package's checks when files under that package or `.github/` change, and runs every check on pushes to `main`. React Native and simulator checks also run when Flutter artwork changes. React Native packages these assets and the simulator serves the icon. The `ci-ok` job is the one required check.
 
 When the optional demo's exchange interface changes, run both sets of checks and verify the exchange end to end. [Staging demo setup](README.md#optional-end-to-end-staging-demo)
 
@@ -54,7 +57,7 @@ When the optional demo's exchange interface changes, run both sets of checks and
 
 ## Documentation and releases
 
-- Document host integration in the relevant SDK README and demo setup in the example README. Use the GitHub repository root for package repository URLs. Set npm's `repository.directory` to `packages/node`.
+- Document host integration in the relevant SDK README and demo setup in the example README. Use the GitHub repository root for package repository URLs. Set npm’s `repository.directory` to the package’s directory in this repository.
 - When checking release contents, run `flutter pub publish --dry-run` from `packages/flutter` or `npm pack --dry-run` from `packages/node`, as applicable.
 - Flutter release tags use `flutter-v<version>` on the merged release commit. Match the tag version to the Flutter pubspec and changelog, and complete the [Flutter release checklist](#flutter-release-checklist). Pushing the tag starts the pub.dev workflow. [Publish workflow](.github/workflows/publish-flutter.yml)
 - Node release tags use `node-v<version>` on the merged release commit, matching `packages/node/package.json`. Set up `publish-node.yml` as a GitHub Actions Trusted Publisher with direct publish permission on npm before pushing the first Node release tag. [Node publish workflow](.github/workflows/publish-node.yml) · [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)

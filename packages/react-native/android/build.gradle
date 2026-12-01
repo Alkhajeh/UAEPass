@@ -1,0 +1,13 @@
+apply plugin: "com.android.library"
+apply plugin: "com.facebook.react"
+
+android {
+    namespace "ae.uaepass.reactnative"
+    compileSdk rootProject.ext.compileSdkVersion
+    defaultConfig { minSdk rootProject.ext.minSdkVersion }
+}
+react { libraryName = "UaePassMobileSpec"; codegenJavaPackageName = "ae.uaepass.reactnative" }
+dependencies {
+    implementation "com.facebook.react:react-android"
+    implementation "com.squareup.okhttp3:okhttp:4.12.0"
+}

@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "UAE PASS Demo",
+    "slug": "uaepass-react-native-example",
+    "version": "0.1.0",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "ae.example.uaepass.rndemo"
+    },
+    "android": {
+      "package": "ae.example.uaepass.rndemo"
+    },
+    "plugins": [
+      [
+        "@alkhajeh/uaepass-react-native",
+        {
+          "callbackScheme": "ae.example.uaepass.rndemo"
+        }
+      ]
+    ]
+  }
+}

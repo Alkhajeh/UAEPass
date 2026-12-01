@@ -1,0 +1,87 @@
+{
+  "name": "@alkhajeh/uaepass-react-native",
+  "version": "0.1.0",
+  "description": "UAE PASS sign-in, signing approval and branded buttons for React Native on Android and iOS.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Alkhajeh/UAEPass.git",
+    "directory": "packages/react-native"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "assets",
+    "android/build.gradle",
+    "android/src",
+    "ios",
+    "UaePassReactNative.podspec",
+    "Package.swift",
+    "app.plugin.js",
+    "src/specs",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/artwork.mjs && tsc",
+    "test": "npm run build && node --test test/*.test.cjs && jest --runInBand",
+    "prepack": "npm run build",
+    "lint": "eslint . --max-warnings 0",
+    "format:check": "prettier --check --ignore-path .gitignore \"*.js\" \"{src,scripts,test,example}/**/*.{js,cjs,mjs,ts,tsx}\""
+  },
+  "peerDependencies": {
+    "react": ">=19.3.0 <20",
+    "react-native": "^0.88.1",
+    "react-native-webview": "^14.0.1"
+  },
+  "dependencies": {
+    "react-native-blob-util": "^1.2.0",
+    "react-native-pdf": "^7.0.5",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-url-polyfill": "4.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@react-native/babel-preset": "^0.88.1",
+    "@react-native/jest-preset": "^0.88.1",
+    "@testing-library/react-native": "^14.1.0",
+    "@types/react": "^19.2.0",
+    "babel-jest": "^29.7.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "expo": "58.1.0",
+    "globals": "^17.14.0",
+    "jest": "^29.7.0",
+    "prettier": "^3.10.1",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-webview": "14.0.1",
+    "test-renderer": "^1.3.1",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "swiftpmConfig": {
+    "name": "UaePassReactNative"
+  },
+  "codegenConfig": {
+    "name": "UaePassMobileSpec",
+    "type": "modules",
+    "jsSrcsDir": "src/specs",
+    "android": {
+      "javaPackageName": "ae.uaepass.reactnative"
+    },
+    "ios": {
+      "modulesProvider": {
+        "UaePassMobile": "RNUaePassMobile"
+      }
+    }
+  },
+  "engines": {
+    "node": "^22.13.0 || ^24.3.0 || >=26.0.0"
+  },
+  "prettier": {
+    "singleQuote": true,
+    "printWidth": 100
+  }
+}
