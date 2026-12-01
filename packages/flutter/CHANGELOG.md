@@ -1,6 +1,7 @@
-## Unreleased
+## 0.3.1
 
-- Bundle the official button drawings in a vector catalog on mobile and load them by wording, language, and shape on web. Apps using the branded widgets keep their existing calls. Replace direct `assets/buttons/` PNG references with the appropriate branded widget.
+- Reduced button artwork by 94% on Android and iOS. Flutter Web now loads button artwork on demand.
+- Removed the bundled button PNGs. If your app loaded them directly, switch to the branded widgets. Existing widget users need no code changes.
 
 ## 0.3.0
 
