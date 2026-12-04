@@ -32,6 +32,7 @@ public sealed class DemoTests
             Exchanges++;
             ExchangeStarted?.TrySetResult();
             if (FinishExchange is not null) await FinishExchange.Task;
+            if (code.StartsWith("invalid-", StringComparison.Ordinal)) throw new InvalidOperationException();
             return Profile;
         }
 
@@ -167,6 +168,14 @@ public sealed class DemoTests
         string callback = root + "/auth/callback?state=" + query["state"] + "&code=fixture";
         var authenticated = await demo.Send("GET", callback, cookie: login.Session);
         Assert.NotEqual(login.Session, authenticated.Session);
+        foreach (var reply in new[] { login, authenticated })
+        {
+            var cookieHeader = Microsoft.Net.Http.Headers.SetCookieHeaderValue.Parse(reply.Headers.SetCookie.Single()!);
+            Assert.True(cookieHeader.Secure);
+            Assert.True(cookieHeader.HttpOnly);
+            Assert.Equal(Microsoft.Net.Http.Headers.SameSiteMode.Lax, cookieHeader.SameSite);
+            Assert.Equal("/signing", cookieHeader.Path.Value);
+        }
         Assert.Equal(403, (await demo.Send("GET", callback, cookie: login.Session)).Status);
         Assert.Equal(1, demo.Provider.Exchanges);
         string cookie = authenticated.Session;
@@ -201,6 +210,52 @@ public sealed class DemoTests
         demo.Provider.FinishExchange.SetResult();
         Assert.NotEqual(login.Session, replacement.Session);
         Assert.False((await inflight).Headers.ContainsKey("Set-Cookie"));
+    }
+
+    [Fact]
+    public async Task RejectedAuthorizationsDoNotExhaustSigningCapacity()
+    {
+        await using var demo = new Fixture();
+        demo.Provider.Profile = new("fixture", Idn, "SOP2");
+        for (int i = 0; i < 100; i++)
+        {
+            string path = "/signing/app/transactions/" + i.ToString("x32");
+            bool invalid = i % 2 == 0;
+            string code = (invalid ? "invalid-" : "ineligible-") + i;
+            var rejected = await demo.Send("PUT", path, Credential, $$"""{"code":"{{code}}"}""");
+            Assert.Equal(invalid ? 400 : 403, rejected.Status);
+        }
+        Assert.Equal(0, demo.Provider.Starts);
+        demo.Provider.Profile = new("fixture", Idn, "SOP3");
+        Assert.Equal(200, (await demo.Send("PUT", Transaction, Credential, """{"code":"fresh"}""")).Status);
+        Assert.Equal(1, demo.Provider.Starts);
+    }
+
+    [Fact]
+    public async Task FailedAuthorizationSharesResultAndRequiresFreshCodeOnRetry()
+    {
+        await using var demo = new Fixture();
+        demo.Provider.ExchangeStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        demo.Provider.FinishExchange = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        const string body = """{"code":"invalid-first"}""";
+        var creating = demo.Send("PUT", Transaction, Credential, body);
+        await demo.Provider.ExchangeStarted.Task;
+        var resuming = demo.Send("PUT", Transaction, Credential);
+        demo.Provider.FinishExchange.SetResult();
+        foreach (var result in await Task.WhenAll(creating, resuming))
+        {
+            Assert.Equal(400, result.Status);
+            Assert.Equal("""{"error":"invalid_authorization"}""", result.Body);
+        }
+        var missing = await demo.Send("PUT", Transaction, Credential);
+        Assert.Equal(404, missing.Status);
+        Assert.Equal("""{"error":"authorization_required"}""", missing.Body);
+        Assert.Equal(400, (await demo.Send("PUT", Transaction, Credential, body)).Status);
+        Assert.Equal(1, demo.Provider.Exchanges);
+        Assert.Equal(0, demo.Provider.Starts);
+        Assert.Equal(200, (await demo.Send("PUT", Transaction, Credential, """{"code":"fresh"}""")).Status);
+        Assert.Equal(2, demo.Provider.Exchanges);
+        Assert.Equal(1, demo.Provider.Starts);
     }
 
     [Fact]

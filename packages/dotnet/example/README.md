@@ -8,11 +8,15 @@ Open [the local signing page](http://localhost:8787/signing). Choose English or 
 
 The example uses the published `sandbox_stage` credentials and the standard staging endpoints. Set `UAEPASS_CLIENT_ID` and `UAEPASS_CLIENT_SECRET` to override sign-in credentials, and `UAEPASS_SIGNING_CLIENT_ID` and `UAEPASS_SIGNING_CLIENT_SECRET` for signing and validation. It always uses `http://localhost:8787/signing/auth/callback` for browser sign-in and `http://localhost:8787/signing/finish` for the signing return. [UAE PASS staging credentials](https://docs.uaepass.ae/quick-start-guide-uae-pass-staging-environment/testing-credentials-for-poc)
 
+The browser must support `Secure` cookies on HTTP localhost. Both the sign-in and authenticated cookies use `Secure`, `HttpOnly` and `SameSite=Lax`. If the callback cannot find the session, use a browser that supports this localhost exception. Keep the registered callback unchanged. Production hosts must use HTTPS.
+
 ## Flutter backend
 
 Set `UAEPASS_REDIRECT_URI` in your shell to the exact registered redirect URI used by Flutter (default `https://localhost:8000`), then start the demo. For the local Flutter web server use `http://localhost:8000`. Use the existing Flutter example's backend configuration. The exchange endpoint is `POST http://127.0.0.1:8787/auth/uaepass`. It accepts a JSON object containing a string `code` and returns only a JSON boolean success flag named `ok`. [Flutter demo setup](../../flutter/example/README.md#optional-backend-exchange)
 
 The same listener supports the Flutter example's Qualified and Advanced signing flows in either language. Flutter supplies a fresh code for each transaction and an expiring transaction bearer credential. A web approval redirects back to Flutter on localhost port 8000 for the authenticated result check. [Flutter signing setup](../../flutter/example/README.md#sign-a-sample-document)
+
+Failed or ineligible authorizations immediately release their signing slot. Start again with a fresh authorization code. The demo remembers hashes of the last 1,024 submitted signing codes in memory to reject recent retries. UAE PASS enforces single use across restarts and older attempts.
 
 ## Staging data
 
