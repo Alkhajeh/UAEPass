@@ -59,6 +59,9 @@ jobs:
       - run: npm ci && npm run build
         working-directory: packages/react-native
       - run: npm ci
+      - name: Check Expo dependency compatibility
+        if: matrix.platform == 'android'
+        run: npx expo install --check
       - run: npm run lint
       - run: npm run typecheck
       - run: |
