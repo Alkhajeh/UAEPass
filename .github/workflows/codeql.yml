@@ -9,11 +9,35 @@ on:
     - cron: '35 12 * * 3'
   workflow_dispatch:
 
+concurrency:
+  group: codeql-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   FLUTTER_VERSION: '3.50.1'
 
 jobs:
+  changes:
+    name: Select CodeQL analyses
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+      react_native: ${{ steps.select.outputs.react_native }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - run: python3 -B .github/scripts/test_codeql.py
+      - id: select
+        run: python3 .github/scripts/codeql.py
+
   analyze:
+    needs: changes
+    if: needs.changes.outputs.matrix != '[]'
     name: Analyze (${{ matrix.language }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
@@ -23,25 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - language: actions
-            build-mode: none
-            runner: ubuntu-latest
-          - language: csharp
-            build-mode: none
-            runner: ubuntu-latest
-          - language: java-kotlin
-            build-mode: manual
-            runner: ubuntu-latest
-          - language: javascript-typescript
-            build-mode: none
-            runner: ubuntu-latest
-          - language: python
-            build-mode: none
-            runner: ubuntu-latest
-          - language: swift
-            build-mode: manual
-            runner: macos-26
+        include: ${{ fromJSON(needs.changes.outputs.matrix) }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -75,6 +81,11 @@ jobs:
           xcodebuild -version
           flutter build ios --config-only --debug --no-codesign --no-pub
 
+      - name: Resolve Flutter Swift packages before tracing compilation
+        if: matrix.language == 'swift'
+        working-directory: packages/flutter/example
+        run: bash ../../../.github/scripts/codeql-ios.sh resolve
+
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
         with:
@@ -89,20 +100,7 @@ jobs:
       - name: Build Flutter iOS example for CodeQL
         if: matrix.language == 'swift'
         working-directory: packages/flutter/example
-        run: >-
-          xcodebuild
-          -workspace ios/Runner.xcworkspace
-          -scheme Runner
-          -configuration Debug
-          -sdk iphoneos
-          -destination 'generic/platform=iOS'
-          -derivedDataPath "$RUNNER_TEMP/codeql-swift-derived-data"
-          CODE_SIGNING_REQUIRED=NO
-          CODE_SIGNING_ALLOWED=NO
-          COMPILATION_CACHE_ENABLE_CACHING=NO
-          SWIFT_ENABLE_COMPILE_CACHE=NO
-          SWIFT_USE_INTEGRATED_DRIVER=NO
-          clean build
+        run: bash ../../../.github/scripts/codeql-ios.sh build
 
       - name: Upload CodeQL analysis
         uses: github/codeql-action/analyze@v4
@@ -110,6 +108,8 @@ jobs:
           category: '/language:${{ matrix.language }}'
 
   analyze-react-native-android:
+    needs: changes
+    if: needs.changes.outputs.react_native == 'true'
     name: Analyze (React Native Android)
     runs-on: ubuntu-latest
     timeout-minutes: 60
