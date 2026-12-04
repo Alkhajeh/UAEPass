@@ -9,6 +9,18 @@ internal sealed partial class DemoServer
     private static readonly Regex TransactionPath = new(@"\A/signing/app/transactions/([A-Za-z0-9_-]{32})(?:/(check|pdf))?\z");
     private static readonly Regex Bearer = new(@"\ABearer ([A-Za-z0-9_-]{32})\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+    // Called under sync. Keep recent retries from exchanging a code twice after a
+    // failed transaction is removed, without retaining codes or consuming signing slots.
+    private readonly Queue<string> recentCodeHashes = new();
+    private bool RememberCode(string code)
+    {
+        string hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code)));
+        if (recentCodeHashes.Contains(hash)) return false;
+        if (recentCodeHashes.Count == 1024) recentCodeHashes.Dequeue();
+        recentCodeHashes.Enqueue(hash);
+        return true;
+    }
+
     private async Task AuthorizeAsync(SigningSession session, string code)
     {
         try
@@ -18,6 +30,13 @@ internal sealed partial class DemoServer
             else session.AuthorizationError = "ineligible";
         }
         catch { session.AuthorizationError = "invalid_authorization"; }
+
+        // Requests already waiting on this session still receive its authorization result.
+        if (session.AuthorizationError is not null)
+        {
+            lock (sync)
+                if (transactions.GetValueOrDefault(session.Id) == session) transactions.Remove(session.Id);
+        }
     }
 
     private async Task AppAsync(HttpContext ctx)
@@ -67,6 +86,7 @@ internal sealed partial class DemoServer
                 if (!starting) rejection = (404, "unavailable");
                 else if (code is null) rejection = (404, "authorization_required");
                 else if (transactions.Count >= 100) rejection = (503, "unavailable");
+                else if (!RememberCode(code)) rejection = (400, "invalid_authorization");
                 else
                 {
                     session = new(id, locale ?? "en", level ?? "qualified", surface, clock.GetUtcNow().AddHours(1)) { TokenHash = hash };

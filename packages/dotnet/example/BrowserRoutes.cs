@@ -8,6 +8,7 @@ internal sealed partial class DemoServer
         ctx.Response.Cookies.Append(CookieName, id, new CookieOptions
         {
             Path = "/signing",
+            Secure = true,
             HttpOnly = true,
             SameSite = SameSiteMode.Lax,
             MaxAge = lifetime
