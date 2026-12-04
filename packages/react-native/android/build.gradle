@@ -10,9 +10,4 @@ react { libraryName = "UaePassMobileSpec"; codegenJavaPackageName = "ae.uaepass.
 dependencies {
     implementation "com.facebook.react:react-android"
     implementation "com.squareup.okhttp3:okhttp"
-    constraints {
-        implementation("com.squareup.okio:okio:3.6.0") {
-            because "Preserve the previous Okio minimum and avoid CVE-2023-3635 in bare React Native apps"
-        }
-    }
 }
