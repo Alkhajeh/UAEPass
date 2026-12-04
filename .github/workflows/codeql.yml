@@ -48,6 +48,7 @@ jobs:
       contents: read
     outputs:
       flutter: ${{ steps.filter.outputs.flutter }}
+      swift: ${{ steps.filter.outputs.swift }}
       react_native: ${{ steps.filter.outputs.react_native }}
     steps:
       - uses: actions/checkout@v7
@@ -61,7 +62,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.flutter == 'true'
     name: Analyze (${{ matrix.language }})
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.language == 'swift' && 'macos-26' || 'ubuntu-latest' }}
     timeout-minutes: 45
     permissions:
       contents: read
@@ -69,9 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { language: java-kotlin, runner: ubuntu-latest }
-          - { language: swift, runner: macos-26 }
+        language: ${{ fromJSON(needs.changes.outputs.swift == 'true' && '["java-kotlin","swift"]' || '["java-kotlin"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -102,11 +101,6 @@ jobs:
           xcodebuild -version
           flutter build ios --config-only --debug --no-codesign --no-pub
 
-      - name: Resolve Flutter Swift packages before tracing compilation
-        if: matrix.language == 'swift'
-        working-directory: packages/flutter/example
-        run: bash ../../../.github/scripts/codeql-ios.sh resolve
-
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
         with:
@@ -121,7 +115,22 @@ jobs:
       - name: Build Flutter iOS example for CodeQL
         if: matrix.language == 'swift'
         working-directory: packages/flutter/example
-        run: bash ../../../.github/scripts/codeql-ios.sh build
+        # CodeQL must observe compilation through the standalone Swift driver.
+        run: >-
+          xcodebuild
+          -workspace ios/Runner.xcworkspace
+          -scheme Runner
+          -configuration Debug
+          -sdk iphoneos
+          -destination 'generic/platform=iOS'
+          -derivedDataPath "$RUNNER_TEMP/codeql-swift-derived-data"
+          -clonedSourcePackagesDirPath "$PWD/build/ios/SourcePackages"
+          CODE_SIGNING_REQUIRED=NO
+          CODE_SIGNING_ALLOWED=NO
+          COMPILATION_CACHE_ENABLE_CACHING=NO
+          SWIFT_ENABLE_COMPILE_CACHE=NO
+          SWIFT_USE_INTEGRATED_DRIVER=NO
+          build
 
       - name: Upload CodeQL analysis
         uses: github/codeql-action/analyze@v4
