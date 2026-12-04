@@ -47,7 +47,7 @@ If `artifacts` contains multiple versions, pass the newly built `.nupkg` path to
 
 Pull request CI starts in [ci.yml](.github/workflows/ci.yml). Shared artwork changes run the generation, Flutter, React Native and simulator checks. Package changes run the affected checks. Workflow changes and pushes to `main` run every check. The `ci-ok` job is the one required check.
 
-[CodeQL](.github/workflows/codeql.yml) selects analyses by changed package and tooling on pull requests. Keep [the selector](.github/scripts/codeql.py) and its tests in sync when adding packages. Pushes to `main`, scheduled scans and manual runs cover all languages.
+[CodeQL](.github/workflows/codeql.yml) always scans Actions, C#, JavaScript/TypeScript and Python. Its native builds use the [same package filters](.github/scripts/changes.sh) as CI. Pushes to `main`, scheduled scans and manual runs cover all languages.
 
 Both iOS CI builds target unsigned physical devices. In the Flutter example, keep the Xcode WebView package reference alongside FlutterFramework. Flutter adds a local override for the plugin so Xcode can compile the checked-in Swift sources. The matching WebView override keeps SwiftPM from looking for a second copy beside the plugin.
 

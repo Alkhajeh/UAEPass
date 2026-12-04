@@ -17,27 +17,49 @@ env:
   FLUTTER_VERSION: '3.50.1'
 
 jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, csharp, javascript-typescript, python]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: '/language:${{ matrix.language }}'
+
   changes:
-    name: Select CodeQL analyses
+    name: Select native builds
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
     outputs:
-      matrix: ${{ steps.select.outputs.matrix }}
-      react_native: ${{ steps.select.outputs.react_native }}
+      flutter: ${{ steps.filter.outputs.flutter }}
+      react_native: ${{ steps.filter.outputs.react_native }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
           persist-credentials: false
-      - run: python3 -B .github/scripts/test_codeql.py
-      - id: select
-        run: python3 .github/scripts/codeql.py
+      - id: filter
+        run: bash .github/scripts/changes.sh
 
-  analyze:
+  analyze-flutter:
     needs: changes
-    if: needs.changes.outputs.matrix != '[]'
+    if: needs.changes.outputs.flutter == 'true'
     name: Analyze (${{ matrix.language }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
@@ -47,10 +69,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.changes.outputs.matrix) }}
+        include:
+          - { language: java-kotlin, runner: ubuntu-latest }
+          - { language: swift, runner: macos-26 }
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -62,7 +85,6 @@ jobs:
           java-version: '17'
 
       - name: Set up Flutter
-        if: matrix.build-mode == 'manual'
         uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -70,7 +92,6 @@ jobs:
           cache: true
 
       - name: Get Flutter example dependencies
-        if: matrix.build-mode == 'manual'
         working-directory: packages/flutter/example
         run: flutter pub get
 
@@ -90,7 +111,7 @@ jobs:
         uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
-          build-mode: ${{ matrix.build-mode }}
+          build-mode: manual
 
       - name: Build Flutter Android example
         if: matrix.language == 'java-kotlin'
