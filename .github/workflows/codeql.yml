@@ -68,6 +68,13 @@ jobs:
         working-directory: packages/flutter/example
         run: flutter pub get
 
+      - name: Prepare Flutter iOS example for CodeQL
+        if: matrix.language == 'swift'
+        working-directory: packages/flutter/example
+        run: |
+          xcodebuild -version
+          flutter build ios --config-only --debug --no-codesign --no-pub
+
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
         with:
@@ -79,10 +86,23 @@ jobs:
         working-directory: packages/flutter/example
         run: flutter build apk --debug --no-pub
 
-      - name: Build Flutter iOS example
+      - name: Build Flutter iOS example for CodeQL
         if: matrix.language == 'swift'
         working-directory: packages/flutter/example
-        run: flutter build ios --debug --no-codesign --no-pub
+        run: >-
+          xcodebuild
+          -workspace ios/Runner.xcworkspace
+          -scheme Runner
+          -configuration Debug
+          -sdk iphoneos
+          -destination 'generic/platform=iOS'
+          -derivedDataPath "$RUNNER_TEMP/codeql-swift-derived-data"
+          CODE_SIGNING_REQUIRED=NO
+          CODE_SIGNING_ALLOWED=NO
+          COMPILATION_CACHE_ENABLE_CACHING=NO
+          SWIFT_ENABLE_COMPILE_CACHE=NO
+          SWIFT_USE_INTEGRATED_DRIVER=NO
+          clean build
 
       - name: Upload CodeQL analysis
         uses: github/codeql-action/analyze@v4
