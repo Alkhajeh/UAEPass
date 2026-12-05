@@ -144,7 +144,7 @@ Future<void> handleAuthorizationResult(
 
 ### 4. Complete sign-in on your backend
 
-Implement `completeSignInOnBackend` by sending the one-time code over HTTPS to an endpoint on your own backend. The backend can use any language or framework that can call the UAE PASS APIs.
+Implement `completeSignInOnBackend` by sending the one-time code over HTTPS to an endpoint on your own backend. The backend can use any language or framework that can call the UAE PASS APIs. On Node.js, the [UAE PASS server SDK](https://github.com/Alkhajeh/UAEPass/blob/main/packages/node/README.md#sign-in) handles the code exchange and profile request.
 
 1. Exchange the code promptly at UAE PASS `/idshub/token`. Use the client secret stored on your server and the exact registered redirect URI used to start authorization.
 2. Fetch the UAE PASS profile at `/idshub/userinfo` from the backend. Apply your approved account eligibility rules and use the stored UAE PASS `uuid` to look up a linked account. Keep `uuid` and `sub` as separate fields. Apply your approved first-time account flow when there is no match.
@@ -287,3 +287,9 @@ Use `UaePassSignInButton` on mobile, `UaePassWebSignInButton` on web, and `UaePa
 ## Example app
 
 Run the example app to try staging sign-in or signing, preview localized outcomes offline, and explore the official button variations. [Example app instructions](example/README.md) · [Minimal examples](example/example.md)
+
+## Related packages
+
+- [@alkhajeh/uaepass-server](https://www.npmjs.com/package/@alkhajeh/uaepass-server): server-side sign-in, PDF signing, and signature verification for Node.js 22+.
+
+[All UAE PASS SDKs](https://github.com/Alkhajeh/UAEPass)

@@ -32,9 +32,11 @@ Use `profile.Uuid` for account linking under your approved integration. `profile
 
 To retry profile lookup independently, call `ExchangeAuthorizationCodeAsync` once, retain the server-side access token, and call `GetUserInfoAsync`. Start fresh authorization when the exchange times out or the code expires.
 
+If your app uses the [Flutter SDK](https://pub.dev/packages/uaepass), it returns the one-time code for your backend to exchange here. Use the same registered redirect URI.
+
 ## Sign a PDF
 
-Authenticate the signer, check their eligibility for the signature level, and show them the exact document to sign.
+Authenticate the signer, check their eligibility for the signature level, and show them the exact document to sign. In a Flutter app, `openApproval()` opens the approval URL and returns the user to your app. [Flutter signing guide](https://github.com/Alkhajeh/UAEPass/blob/main/packages/flutter/README.md#document-signing)
 
 ### Start signing
 
@@ -107,3 +109,10 @@ After a rejected signing token, the SDK renews the token and retries a result, d
 ## Staging demo
 
 [Run the staging demo](https://github.com/Alkhajeh/UAEPass/blob/main/packages/dotnet/example/README.md)
+
+## Related packages
+
+- [uaepass](https://pub.dev/packages/uaepass): UAE PASS sign-in and signing approval for Flutter on Android, iOS, and Web.
+- [@alkhajeh/uaepass-server](https://www.npmjs.com/package/@alkhajeh/uaepass-server): server-side sign-in, PDF signing, and signature verification for Node.js 22+.
+
+[All UAE PASS SDKs](https://github.com/Alkhajeh/UAEPass)

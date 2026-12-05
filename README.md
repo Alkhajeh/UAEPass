@@ -4,12 +4,12 @@ Use each SDK independently. The Flutter and React Native SDKs provide UAE PASS s
 
 ## SDKs
 
-| SDK | Supported platforms | Get started |
-| --- | --- | --- |
-| Flutter | Android, iOS, Web | [Integration guide](packages/flutter/README.md) · [Example app](packages/flutter/example/README.md) |
-| React Native | Android, iOS | [Integration guide](packages/react-native/README.md) · [Example app](packages/react-native/example/README.md) |
-| Node.js | Backend, Node.js 22+ | [Integration guide](packages/node/README.md) · [PDF signing demo](packages/node/example/README.md#browser-signing-demo) |
-| .NET | Backend, .NET 10+ | [Integration guide](packages/dotnet/README.md) · [ASP.NET Core staging demo](packages/dotnet/example/README.md) |
+| SDK | Package | Supported platforms | Get started |
+| --- | --- | --- | --- |
+| Flutter | [uaepass](https://pub.dev/packages/uaepass) | Android, iOS, Web | [Integration guide](packages/flutter/README.md) · [Example app](packages/flutter/example/README.md) |
+| React Native | Not yet published | Android, iOS | [Integration guide](packages/react-native/README.md) · [Example app](packages/react-native/example/README.md) |
+| Node.js | [@alkhajeh/uaepass-server](https://www.npmjs.com/package/@alkhajeh/uaepass-server) | Backend, Node.js 22+ | [Integration guide](packages/node/README.md) · [PDF signing demo](packages/node/example/README.md#browser-signing-demo) |
+| .NET | Not yet published | Backend, .NET 10+ | [Integration guide](packages/dotnet/README.md) · [ASP.NET Core staging demo](packages/dotnet/example/README.md) |
 
 To try sign-in and document signing locally with synthetic accounts, run the standalone browser playground. [UAE PASS Simulator](testing/uaepass-simulator/README.md)
 
