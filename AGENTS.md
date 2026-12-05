@@ -45,7 +45,7 @@ bash tools/test-package.sh
 
 If `artifacts` contains multiple versions, pass the newly built `.nupkg` path to `tools/test-package.sh`.
 
-Pull request CI starts in [ci.yml](.github/workflows/ci.yml). Markdown and Dependabot configuration changes alone skip package builds and CodeQL scans. CI validates changed Dependabot configuration and tests the change filters. Shared artwork changes run the generation, Flutter, React Native and simulator checks. Package changes run the affected checks. CI infrastructure changes and pushes to `main` run every check. The `ci-ok` job is the one required check.
+Pull request CI starts in [ci.yml](.github/workflows/ci.yml). Markdown and Dependabot configuration changes alone skip package builds and CodeQL scans. CI validates changed Dependabot configuration and tests the change filters. Shared artwork changes run the generation, Flutter, React Native and simulator checks. Package changes run the affected checks. CI infrastructure changes and pushes to `main` run every check. The `ci-ok` and `codeql-ok` jobs report CI and scan completion independently. Review security alerts separately.
 
 [CodeQL](.github/workflows/codeql.yml) uses the [shared change filters](.github/scripts/changes.sh). When scanning a pull request, it checks Actions, C#, JavaScript/TypeScript and Python and selects the affected native builds. Swift analysis runs for Flutter plugin or example iOS files, dependency and build configuration, and CI infrastructure changes. Regular Flutter iOS CI still builds Dart and artwork changes. Pushes to `main`, scheduled scans and manual runs cover all languages.
 
