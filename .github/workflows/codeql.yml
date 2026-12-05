@@ -198,3 +198,25 @@ jobs:
         uses: github/codeql-action/analyze@v4
         with:
           category: '/language:java-kotlin/react-native-android'
+
+  codeql-ok:
+    name: codeql-ok
+    if: always() && github.event_name == 'pull_request'
+    needs: [changes, analyze, analyze-flutter, analyze-react-native-android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require successful scan selection and analysis
+        env:
+          SELECTION: ${{ needs.changes.result }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          [[ "$SELECTION" == success ]] || exit 1
+          for result in $RESULTS; do
+            case "$result" in
+              success|skipped) ;;
+              *) exit 1 ;;
+            esac
+          done
