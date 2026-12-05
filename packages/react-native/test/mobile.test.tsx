@@ -9,7 +9,6 @@ import {
 } from '../src/buttons';
 import { isInstalled } from '../src/handoff';
 import { attach, type Session } from '../src/session';
-jest.mock('react-native-url-polyfill', () => ({ URL: global.URL }));
 jest.mock('../src/specs/NativeUaePassMobile', () => ({
   randomState: () => jest.requireActual('node:crypto').randomBytes(32).toString('hex'),
 }));
@@ -63,6 +62,26 @@ test('sign-in exchanges once and holds the busy guard while the host establishes
   done();
   expect(await operation).toEqual({ type: 'success', value: 7 });
   expect(exchange).toHaveBeenCalledTimes(1);
+});
+test.each(['https:example.test/cb', 'https:///example.test/cb', ' https://example.test/cb'])(
+  'rejects a redirect the mobile URL parser would silently repair: %s',
+  (redirectUri) => {
+    expect(() => new UaePassClient({ ...config, redirectUri })).toThrow(TypeError);
+  },
+);
+test('a failed backend exchange returns a safe failure and never replays the grant', async () => {
+  const exchangeCode = jest.fn(async () => {
+    throw new Error('synthetic network failure');
+  });
+  const operation = client.signIn({ exchangeCode });
+  await flush();
+  finishGrant();
+  expect(await operation).toEqual({ type: 'failure', reason: 'exchangeFailed' });
+  const retry = client.authorize();
+  await flush();
+  active!.end(null);
+  expect(await retry).toEqual({ type: 'cancelled' });
+  expect(exchangeCode).toHaveBeenCalledTimes(1);
 });
 test('aborting, stale callbacks and unmount release only the owning attempt', async () => {
   const controller = new AbortController(),
@@ -118,8 +137,11 @@ test('sign-in button stays disabled through asynchronous onResult, then restores
         done = resolve;
       }),
   );
-  await render(<UaePassSignInButton client={client} onResult={onResult} locale="ar" />);
+  await render(
+    <UaePassSignInButton client={client} onResult={onResult} locale="ar" testID="sign-in" />,
+  );
   const button = () => screen.getByRole('button', { name: 'تسجيل الدخول بالهوية الرقمية' });
+  expect(screen.getByTestId('sign-in')).toBe(button());
   await fireEvent.press(button());
   await act(async () => {
     finishGrant();
@@ -149,7 +171,7 @@ test('the static preview exposes the localized artwork at its logical dimensions
       content="authorize"
       locale="ar-AE"
       shape="fullyRounded"
-      style="black"
+      variant="black"
       state="focused"
     />,
   );
@@ -168,13 +190,18 @@ test('focus and disable select the official states on the interactive signing bu
   const button = screen.getByRole('button', { name: 'وقع بالهوية الرقمية' });
   await fireEvent(button, 'focus');
   expect(draw).toHaveBeenLastCalledWith('sign', 'ar', 'rounded', 'whiteOutline', 'focused');
-  await view.rerender(<UaePassSignDocumentButton locale="ar" style="black" />);
+  await view.rerender(<UaePassSignDocumentButton locale="ar" variant="black" />);
   expect(draw).toHaveBeenLastCalledWith('sign', 'ar', 'rounded', 'black', 'disabled');
 });
 test('signing button invokes the host action and exposes its localized disabled state', async () => {
   const onPress = jest.fn();
-  const view = await render(<UaePassSignDocumentButton locale="en" onPress={onPress} />);
-  await fireEvent.press(screen.getByRole('button', { name: 'Sign with UAE PASS' }));
+  const view = await render(
+    <UaePassSignDocumentButton locale="en" onPress={onPress} testID="sign" />,
+  );
+  expect(screen.getByTestId('sign')).toBe(
+    screen.getByRole('button', { name: 'Sign with UAE PASS' }),
+  );
+  await fireEvent.press(screen.getByTestId('sign'));
   expect(onPress).toHaveBeenCalledTimes(1);
   await view.rerender(<UaePassSignDocumentButton locale="ar" />);
   expect(

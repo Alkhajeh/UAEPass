@@ -16,6 +16,8 @@ The archive includes the native modules, generated TypeScript declarations, and 
 
 Register the **HTTPS redirect URI** for your mobile client with UAE PASS. The SDK intercepts it in the WebView and validates the returned state and registered redirect. Use the exact same URI for the backend exchange. Choose a separate lowercase **custom callback scheme** unique to your app for the return from the installed UAE PASS app. This example uses `ae.example.myapp`.
 
+On Android, a delayed JavaScript navigation decision can let the WebView request the redirect URI. Configure that endpoint to exclude query strings from logs and avoid exchanging the same code in a second handler.
+
 ### Expo
 
 The SDK shares the app’s `react-native-svg` and `react-native-webview` through required peer dependencies. Use `npx expo install react-native-svg react-native-webview` to select versions for your Expo SDK. The SVG peer range is `^15.16.0`. The Expo SDK 58 example uses 15.16.0. Add the config plugin to your app configuration and rebuild the development client. [Example guide](example/README.md)
@@ -66,8 +68,9 @@ On Android, add this filter to the exported `singleTask` main activity in `Andro
 Mount one provider above your navigation. The client accepts `staging` or `production`, the registered client ID and redirect URI, the app-return scheme, and optional scopes. The default scope is `urn:uae:digitalid:profile:general`.
 
 ```tsx
+import { Alert } from 'react-native';
 import {
-  UaePassClient, UaePassProvider, UaePassSignInButton,
+  UaePassClient, UaePassProvider, UaePassSignInButton, signInMessage,
 } from '@alkhajeh/uaepass-react-native';
 
 const client = new UaePassClient({
@@ -80,15 +83,23 @@ const client = new UaePassClient({
 export default function App() {
   return (
     <UaePassProvider>
-      <UaePassSignInButton client={client} onResult={async result => {
-        if (result.type === 'success') {
+      <UaePassSignInButton client={client} locale="en" onResult={async result => {
+        if (result.type !== 'success') {
+          Alert.alert('Sign in', signInMessage(result, 'en', 'My app') ?? undefined);
+          return;
+        }
+        try {
           await exchangeOnYourBackend(result.value);
+        } catch {
+          Alert.alert('Sign in', 'Could not complete sign-in. Please sign in again.');
         }
       }}/>
     </UaePassProvider>
   );
 }
 ```
+
+Handle exchange errors inside `onResult`. The button waits for your callback to finish and re-enables itself. If the exchange fails, start a fresh authorization before retrying. For an imperative flow, `client.signIn` maps a thrown exchange error to `exchangeFailed`.
 
 Implement `exchangeOnYourBackend` to send the grant’s `code` and `redirectUri` to your backend over HTTPS. Your server handles the rest of sign-in.
 
@@ -131,6 +142,8 @@ await checkJobOnYourBackend(job.id);
 
 For document review, the SDK fetches the PDF using the approval WebView session and gives the renderer an app-private file URI. Closing the viewer removes the temporary file and returns to the same approval. Ending the approval also removes an open review file.
 
+On Android, if the WebView times out waiting for JavaScript, a downloadable response can reach system Downloads. The SDK cannot remove that copy. Take this limitation into account before using Android signing for sensitive documents.
+
 `openApproval` resolves on a matching finish redirect or user dismissal. Check the authenticated backend for the signing outcome in either case and after a `launchFailed` error. A pending job can be reopened using the same approval URL. Invalid configuration throws `UaePassSigningLaunchError` with reason `invalidApprovalUri`, `invalidFinishCallbackUri`, or `invalidCallbackScheme`. Let the backend retrieve and verify the signed PDF and expected signer before offering the download.
 
 ## Official buttons
@@ -139,7 +152,8 @@ For document review, the SDK fetches the PDF using the approval WebView session 
 | --- | --- |
 | `content` on the sign-in button | `signIn` (default), `login`, `registerAccount`, `signUp`, `authorize`, or `logoOnly`. Each starts the same authorization flow. |
 | `shape` | `rounded` (default), `fullyRounded`, or `squareCorners`. |
-| `style` | `white`, `whiteOutline`, or `black`. The default is `whiteOutline` in light mode and `white` in dark mode. |
+| `variant` | `white`, `whiteOutline`, or `black`. The default is `whiteOutline` in light mode and `white` in dark mode. |
+| `testID` | Optional identifier forwarded to the interactive button for UI tests. |
 | `locale` | Pass the app locale if the user can choose it independently of the device. The SDK defaults to the device’s locale, uses Arabic for Arabic locales, and otherwise uses English. |
 
 `UaePassSignInButton` accepts `enabled` and disables itself through authorization and the asynchronous `onResult` handler. Supply an `onPress` handler to enable `UaePassSignDocumentButton`. Both render the official focused, pressed, and disabled artwork.
@@ -148,10 +162,12 @@ Reserve at least 190 × 60 layout points for sign-in in either language, or 220 
 
 The SDK draws the official English and Arabic letter outlines and fingerprint from the shared offline catalog. The npm archive includes the catalog and `vector-assets/provenance.json`, which identifies the source archives and content hashes. [Shared artwork manifest](https://github.com/Alkhajeh/UAEPass/blob/main/shared/button-artwork/manifest.json)
 
-If your app imported individual PNGs, replace each import with a button component or a static preview. Use `UaePassButtonArtwork` from the package root to display a preview. It accepts the same locale, shape, and style options, all sign-in content choices plus `sign`, and an optional `state` of `active`, `focused`, `pressed`, or `disabled`.
+If you used an earlier development build, rename the artwork prop `style` to `variant` and the TypeScript type `ButtonStyle` to `ButtonVariant`.
+
+If your app imported individual PNGs, replace each import with a button component or a static preview. Use `UaePassButtonArtwork` from the package root to display a preview. It accepts the same locale, shape, and variant options, all sign-in content choices plus `sign`, and an optional `state` of `active`, `focused`, `pressed`, or `disabled`.
 
 ```tsx
-<UaePassButtonArtwork content="sign" locale="ar" style="whiteOutline" state="focused" />
+<UaePassButtonArtwork content="sign" locale="ar" variant="whiteOutline" state="focused" />
 ```
 
 ## Related packages

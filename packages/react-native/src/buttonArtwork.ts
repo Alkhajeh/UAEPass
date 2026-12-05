@@ -11,7 +11,7 @@ const catalog = data as unknown as Catalog;
 export type ButtonContent =
   'signIn' | 'login' | 'registerAccount' | 'signUp' | 'authorize' | 'logoOnly';
 export type ButtonShape = 'rounded' | 'fullyRounded' | 'squareCorners';
-export type ButtonStyle = 'white' | 'whiteOutline' | 'black';
+export type ButtonVariant = 'white' | 'whiteOutline' | 'black';
 export type Content = ButtonContent | 'sign';
 export type ButtonState = 'active' | 'disabled' | 'pressed' | 'focused';
 
@@ -28,11 +28,11 @@ export function buttonArtwork(
   content: Content,
   locale: 'en' | 'ar',
   shape: ButtonShape,
-  style: ButtonStyle,
+  variant: ButtonVariant,
   state: ButtonState,
 ) {
   const family = content === 'logoOnly' ? 'icon' : snake(content) + '/' + locale;
-  const key = family + '/' + snake(shape) + '_' + snake(style) + '_' + state;
+  const key = family + '/' + snake(shape) + '_' + snake(variant) + '_' + state;
   const [, , parts] = catalog.drawings[catalog.variants[key]];
   return parts.map((index) => catalog.fragments[index]).join('');
 }

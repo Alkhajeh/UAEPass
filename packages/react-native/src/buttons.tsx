@@ -10,22 +10,22 @@ import {
   type ButtonContent,
   type ButtonShape,
   type ButtonState,
-  type ButtonStyle,
+  type ButtonVariant,
 } from './buttonArtwork';
 interface Appearance {
   locale?: string;
   shape?: ButtonShape;
-  style?: ButtonStyle;
+  variant?: ButtonVariant;
 }
-function useButtonStyle(style?: ButtonStyle): ButtonStyle {
+function useButtonVariant(variant?: ButtonVariant): ButtonVariant {
   const dark = useColorScheme() === 'dark';
-  return style ?? (dark ? 'white' : 'whiteOutline');
+  return variant ?? (dark ? 'white' : 'whiteOutline');
 }
 const ArtworkImage = memo(function ArtworkImage({
   content,
   lang,
   shape,
-  style,
+  variant,
   state,
   width,
   height,
@@ -34,13 +34,13 @@ const ArtworkImage = memo(function ArtworkImage({
   content: Content;
   lang: 'en' | 'ar';
   shape: ButtonShape;
-  style: ButtonStyle;
+  variant: ButtonVariant;
   state: ButtonState;
   width: number;
   height: number;
   label?: string;
 }) {
-  const xml = buttonArtwork(content, lang, shape, style, state);
+  const xml = buttonArtwork(content, lang, shape, variant, state);
   return (
     <View
       accessible={label !== undefined}
@@ -58,18 +58,18 @@ export function UaePassButtonArtwork({
   content = 'signIn',
   locale,
   shape = 'rounded',
-  style,
+  variant,
   state = 'active',
 }: Appearance & { content?: Content; state?: ButtonState }) {
   const lang = language(locale);
-  const resolvedStyle = useButtonStyle(style);
+  const resolvedVariant = useButtonVariant(variant);
   const { text, width } = buttonLabel(content, lang);
   return (
     <ArtworkImage
       content={content}
       lang={lang}
       shape={shape}
-      style={resolvedStyle}
+      variant={resolvedVariant}
       state={state}
       width={content === 'logoOnly' ? 50 : width}
       height={50}
@@ -78,17 +78,22 @@ export function UaePassButtonArtwork({
   );
 }
 
+interface InteractiveAppearance extends Appearance {
+  testID?: string;
+}
+
 function Button({
   content,
   locale,
   shape = 'rounded',
-  style,
+  variant,
   onPress,
+  testID,
   busy = false,
-}: Appearance & { content: Content; onPress?: () => void; busy?: boolean }) {
+}: InteractiveAppearance & { content: Content; onPress?: () => void; busy?: boolean }) {
   const lang = language(locale),
     ar = lang === 'ar',
-    resolvedStyle = useButtonStyle(style);
+    resolvedVariant = useButtonVariant(variant);
   const [bounds, setBounds] = useState({ width: Infinity, height: 60 }),
     [focused, setFocused] = useState(false);
   const { text: label, width: artworkWidth } = buttonLabel(content, lang);
@@ -113,6 +118,7 @@ function Button({
       }}
     >
       <Pressable
+        testID={testID}
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityState={{ disabled: !onPress, busy }}
@@ -135,7 +141,7 @@ function Button({
             content={icon ? 'logoOnly' : content}
             lang={lang}
             shape={shape}
-            style={resolvedStyle}
+            variant={resolvedVariant}
             state={!onPress ? 'disabled' : pressed ? 'pressed' : focused ? 'focused' : 'active'}
             width={icon ? height : height * ratio}
             height={height}
@@ -151,8 +157,9 @@ export function UaePassSignInButton({
   enabled = true,
   content = 'signIn',
   ...appearance
-}: Appearance & {
+}: InteractiveAppearance & {
   client: UaePassClient;
+  /** Handle exchange failures here. The button waits for this callback to settle. */
   onResult: (result: Result<Grant>) => void | Promise<void>;
   enabled?: boolean;
   content?: ButtonContent;
@@ -202,6 +209,6 @@ export function UaePassSignInButton({
 export function UaePassSignDocumentButton({
   onPress,
   ...appearance
-}: Appearance & { onPress?: (() => void) | null }) {
+}: InteractiveAppearance & { onPress?: (() => void) | null }) {
   return <Button {...appearance} content="sign" onPress={onPress ?? undefined} />;
 }
