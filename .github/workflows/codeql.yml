@@ -18,6 +18,8 @@ env:
 
 jobs:
   analyze:
+    needs: changes
+    if: needs.changes.outputs.codeql == 'true'
     name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -41,12 +43,13 @@ jobs:
           category: '/language:${{ matrix.language }}'
 
   changes:
-    name: Select native builds
+    name: Select CodeQL scans
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
     outputs:
+      codeql: ${{ steps.filter.outputs.codeql }}
       flutter: ${{ steps.filter.outputs.flutter }}
       swift: ${{ steps.filter.outputs.swift }}
       react_native: ${{ steps.filter.outputs.react_native }}

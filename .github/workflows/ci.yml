@@ -31,6 +31,11 @@ jobs:
           persist-credentials: false
       - id: filter
         run: bash .github/scripts/changes.sh
+      - name: Test change filters
+        run: bash .github/scripts/test-changes.sh
+      - name: Validate Dependabot configuration
+        if: steps.filter.outputs.dependabot == 'true' && hashFiles('.github/dependabot.y*ml') != ''
+        run: pipx run --spec check-jsonschema==0.40.0 check-jsonschema --builtin-schema vendor.dependabot .github/dependabot.y*ml
 
   artwork:
     name: Verify generated artwork
