@@ -88,7 +88,26 @@ updates:
     directories:
       - /packages/flutter/android
       - /packages/flutter/example/android
-      - /packages/react-native/android
+    schedule:
+      interval: weekly
+    groups:
+      flutter-android:
+        patterns: ['*']
+        exclude-patterns: ['gradle-wrapper']
+        update-types: [minor, patch]
+    ignore:
+      # Review AGP and Kotlin with Flutter upgrades. Keep security updates eligible.
+      - dependency-name: 'com.android.tools.build:gradle'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor', 'version-update:semver-patch']
+      - dependency-name: com.android.application
+        update-types: ['version-update:semver-major', 'version-update:semver-minor', 'version-update:semver-patch']
+      - dependency-name: 'org.jetbrains.kotlin:kotlin-gradle-plugin'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor', 'version-update:semver-patch']
+      - dependency-name: org.jetbrains.kotlin.android
+        update-types: ['version-update:semver-major', 'version-update:semver-minor', 'version-update:semver-patch']
+
+  - package-ecosystem: gradle
+    directory: /packages/react-native/android
     schedule:
       interval: weekly
     groups:
