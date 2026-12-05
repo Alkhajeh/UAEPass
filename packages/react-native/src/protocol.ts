@@ -38,6 +38,10 @@ export function parse(raw: string) {
     // URL parsing otherwise normalizes empty userinfo and malformed query text.
     if (/^[^:]+:\/\/[^/?#]*@/.test(raw) || /[\\\r\n\t]/.test(raw)) return undefined;
     const url = new URL(raw);
+    // The URL parser repairs missing or extra slashes, but the backend uses the original URI.
+    if (url.protocol === 'https:' || url.protocol === 'http:') {
+      if (!/^https?:\/\/[^/?#]/i.test(raw) || /\s/.test(raw)) return undefined;
+    }
     decodeURIComponent(url.search);
     return url;
   } catch {
@@ -206,11 +210,15 @@ export function approvalProcess(env: Environment, input: Approval) {
     throw new UaePassSigningLaunchError('invalidCallbackScheme');
   return id;
 }
+const documentsPath = '/trustedx-resources/esignsp/v2/ui/documents';
+export function isDocumentPath(url: URL) {
+  return url.pathname === documentsPath || url.pathname.startsWith(documentsPath + '/');
+}
 export function reviewDocument(url: URL, approval: URL) {
   return (
     clean(url) &&
     url.origin === approval.origin &&
-    url.pathname === '/trustedx-resources/esignsp/v2/ui/documents/0' &&
+    url.pathname === documentsPath + '/0' &&
     Array.from(url.searchParams.keys()).length === 1 &&
     !!one(url, 'x_correlation_id')
   );

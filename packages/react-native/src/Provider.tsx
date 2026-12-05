@@ -19,6 +19,7 @@ import { WebView } from 'react-native-webview';
 import { attach, isActive, type Session } from './session';
 import {
   handoffScheme,
+  isDocumentPath,
   makeHandoff,
   matchesPath,
   parse,
@@ -58,7 +59,6 @@ function Browser({ session }: { session: Session }) {
   }, [session]);
 
   function openReview(document: string, approval: string) {
-    if (reviewId.current) return;
     const id = Native.randomState();
     reviewId.current = id;
     const containerTag = findNodeHandle(browserContainer.current);
@@ -82,8 +82,8 @@ function Browser({ session }: { session: Session }) {
   }
 
   function close() {
-    if (!reviewId.current) return session.end(null);
-    Native.releaseReview(reviewId.current);
+    if (!review) return session.end(null);
+    if (reviewId.current) Native.releaseReview(reviewId.current);
     reviewId.current = undefined;
     setReview(null);
   }
@@ -91,11 +91,18 @@ function Browser({ session }: { session: Session }) {
   function navigate(raw: string, top: boolean) {
     if (!isActive(session)) return false;
     const url = parse(raw);
-    if (url && session.approval && reviewDocument(url, new URL(session.approval))) {
-      openReview(url.href, session.approval);
+    if (url && session.approval && isDocumentPath(url)) {
+      // Handle unsupported document links here too, before allowing provider pages.
+      if (reviewId.current) return false;
+      url.hash = '';
+      if (reviewDocument(url, new URL(session.approval))) {
+        openReview(url.href, session.approval);
+      } else {
+        setReview({ status: 'error' });
+      }
       return false;
     }
-    if (!top) return true;
+    if (!top) return !!url;
     if (url && matchesPath(url, session.redirect)) {
       session.end(session.onRedirect(url));
     } else if (url && handoffScheme(url, session.environment)) {
@@ -129,7 +136,7 @@ function Browser({ session }: { session: Session }) {
       <SafeAreaProvider>
         <SafeAreaView style={styles.screen}>
           <StatusBar barStyle="dark-content" />
-          <View style={styles.bar}>
+          <View style={[styles.bar, { direction: ar ? 'rtl' : 'ltr' }]}>
             <Pressable accessibilityRole="button" hitSlop={10} onPress={close}>
               <Text style={{ color: '#16614b' }}>{ar ? 'إغلاق' : 'Close'}</Text>
             </Pressable>

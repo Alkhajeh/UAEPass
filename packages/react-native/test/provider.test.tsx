@@ -1,12 +1,11 @@
 import React from 'react';
-import { Linking, Platform } from 'react-native';
+import { Linking, Platform, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { UaePassProvider } from '../src/Provider';
 import { UaePassClient, UaePassSigningClient } from '../src/client';
 import Android from '../src/specs/NativeUaePassHandoffAndroid';
 import Native from '../src/specs/NativeUaePassMobile';
 
-jest.mock('react-native-url-polyfill', () => ({ URL: global.URL }));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaProvider: jest.requireActual('react-native').View,
   SafeAreaView: jest.requireActual('react-native').View,
@@ -106,11 +105,11 @@ test.each(['ios', 'android'] as const)(
   },
 );
 const document = input.approvalUri.split('?')[0] + '/documents/0?x_correlation_id=fixture';
-async function showApproval() {
+async function showApproval(locale = 'en') {
   await render(<UaePassProvider />);
   let operation!: Promise<void>;
   await act(async () => {
-    operation = signing.openApproval(input);
+    operation = signing.openApproval({ ...input, locale });
     await flush();
   });
   return { operation };
@@ -121,6 +120,43 @@ const openReview = () =>
     expect(navigation(document)).toBe(false);
   });
 const closeReview = () => fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+test.each([
+  ['ar', 'إغلاق', 'rtl'],
+  ['en', 'Close', 'ltr'],
+])('the %s modal follows the requested language', async (locale, label, direction) => {
+  await showApproval(locale);
+  const close = screen.getByRole('button', { name: label });
+  expect(StyleSheet.flatten(close.parent!.props.style).direction).toBe(direction);
+});
+test('a PDF fragment opens the private viewer without sending the fragment', async () => {
+  await showApproval();
+  await act(async () => {
+    expect(navigation(document + '#page=1')).toBe(false);
+  });
+  expect(Native.downloadReview).toHaveBeenCalledWith(
+    expect.any(String),
+    document,
+    input.approvalUri,
+    42,
+  );
+  expect(screen.getByTestId('pdf')).toBeTruthy();
+});
+test.each([
+  document + '&extra=x',
+  document.replace('/0?', '/1?'),
+  document.replace('stg-id.', 'id.'),
+])('unsupported document links stay out of the browser and preserve approval: %s', async (url) => {
+  await showApproval();
+  await act(async () => {
+    expect(navigation(url)).toBe(false);
+    expect(browser().onShouldStartLoadWithRequest({ url, isTopFrame: false })).toBe(false);
+    browser().onOpenWindow({ nativeEvent: { targetUrl: url } });
+  });
+  expect(Native.downloadReview).not.toHaveBeenCalled();
+  expect(screen.getByRole('alert')).toBeTruthy();
+  await closeReview();
+  expect(browser().source.uri).toBe(input.approvalUri);
+});
 test('the viewer receives only the validated local file and closing it preserves the approval', async () => {
   const { operation } = await showApproval();
   await openReview();

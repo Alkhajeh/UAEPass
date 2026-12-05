@@ -5,7 +5,7 @@ import {
   UaePassButtonArtwork,
   type ButtonShape,
   type ButtonContent,
-  type ButtonStyle,
+  type ButtonVariant,
 } from '@alkhajeh/uaepass-react-native';
 import { type Locale } from './backend';
 import { Action, Choices, translate, useStyles } from './ui';
@@ -23,8 +23,8 @@ const contentLabels = {
   sign: ['Sign with UAE PASS', 'وقع بالهوية الرقمية'],
 } as const;
 type Content = ButtonContent | 'sign';
-type Style = ButtonStyle | 'default';
-const stylesList: Style[] = ['default', 'white', 'whiteOutline', 'black'];
+type Variant = ButtonVariant | 'default';
+const variants: Variant[] = ['default', 'white', 'whiteOutline', 'black'];
 const shapes: ButtonShape[] = ['rounded', 'fullyRounded', 'squareCorners'];
 const shapeLabels = {
   rounded: ['Rounded corners', 'زوايا مستديرة'],
@@ -36,7 +36,7 @@ const iconShapes = {
   fullyRounded: ['Circle', 'دائرة'],
   squareCorners: ['Square', 'مربع'],
 } as const;
-const styleLabels = {
+const variantLabels = {
   default: ['Theme default', 'حسب السمة'],
   white: ['Solid white', 'أبيض سادة'],
   whiteOutline: ['White with outline', 'أبيض بإطار'],
@@ -57,11 +57,11 @@ export function Gallery({ locale }: { locale: Locale }) {
     [choose, setChoose] = useState(false);
   const [content, setContent] = useState<Content>('signIn'),
     [shape, setShape] = useState<ButtonShape>('rounded'),
-    [style, setStyle] = useState<Style>('default');
+    [variant, setVariant] = useState<Variant>('default');
   const [copied, setCopied] = useState('');
   const dark = background === 'dark',
     ink = dark ? '#f6faf7' : '#1a211c',
-    color = style === 'default' ? (dark ? 'white' : 'whiteOutline') : style;
+    color = variant === 'default' ? (dark ? 'white' : 'whiteOutline') : variant;
   const snippet = [
     '<' + (content === 'sign' ? 'UaePassSignDocumentButton' : 'UaePassSignInButton'),
     ...(content === 'sign'
@@ -69,7 +69,7 @@ export function Gallery({ locale }: { locale: Locale }) {
       : ['  client={client}', '  onResult={handleResult}', '  content="' + content + '"']),
     '  locale="' + locale + '"',
     '  shape="' + shape + '"',
-    ...(style === 'default' ? [] : ['  style="' + style + '"']),
+    ...(variant === 'default' ? [] : ['  variant="' + variant + '"']),
     '/>',
   ].join('\n');
   function preview(state: 'active' | keyof typeof states) {
@@ -78,7 +78,7 @@ export function Gallery({ locale }: { locale: Locale }) {
         content={content}
         locale={locale}
         shape={shape}
-        style={color}
+        variant={color}
         state={state}
       />
     );
@@ -154,10 +154,10 @@ export function Gallery({ locale }: { locale: Locale }) {
       />
       <Text style={s.text}>{tr('Style', 'النمط')}</Text>
       <Choices
-        values={stylesList}
-        value={style}
-        change={setStyle}
-        resolve={(v) => styleLabels[v][i]}
+        values={variants}
+        value={variant}
+        change={setVariant}
+        resolve={(v) => variantLabels[v][i]}
       />
       <View style={{ alignItems: 'flex-start' }}>
         <Action

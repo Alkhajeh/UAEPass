@@ -2,7 +2,7 @@ export { UaePassClient, UaePassSigningClient } from './client';
 export type { Options } from './client';
 export { UaePassProvider } from './Provider';
 export { UaePassButtonArtwork, UaePassSignInButton, UaePassSignDocumentButton } from './buttons';
-export type { ButtonContent, ButtonShape, ButtonState, ButtonStyle } from './buttonArtwork';
+export type { ButtonContent, ButtonShape, ButtonState, ButtonVariant } from './buttonArtwork';
 export { UaePassSigningLaunchError } from './protocol';
 export type {
   Approval,
