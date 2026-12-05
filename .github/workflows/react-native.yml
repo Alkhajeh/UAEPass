@@ -74,7 +74,7 @@ jobs:
         working-directory: packages/react-native/example/android
       - name: Cache CocoaPods downloads
         if: matrix.platform == 'ios'
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/Library/Caches/CocoaPods
           key: pods-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/react-native/package-lock.json', 'packages/react-native/example/package-lock.json') }}
