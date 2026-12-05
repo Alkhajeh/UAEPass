@@ -84,7 +84,7 @@ final class UaePassSigningClient {
             callbackScheme: callbackScheme,
           ),
           initialUri: (_, _) => approvalUri,
-          isReviewDocument: (uri) => _isReviewDocument(uri, approvalUri),
+          reviewDocuments: true,
           onRedirect: (uri, _) {
             if (!matchesUaePassRedirect(uri, finishCallbackUri)) return null;
             final query = readUaePassQuery(uri);
@@ -121,21 +121,6 @@ final class UaePassSigningClient {
     return ids != null && ids.length == 1 && _processId.hasMatch(ids.single)
         ? ids.single
         : null;
-  }
-
-  bool _isReviewDocument(Uri uri, Uri approvalUri) {
-    if (!sharesUaePassOrigin(uri, approvalUri) ||
-        uri.authority.contains('@') ||
-        uri.hasFragment ||
-        uri.path != '/trustedx-resources/esignsp/v2/ui/documents/0') {
-      return false;
-    }
-    final query = readUaePassQuery(uri);
-    final correlation = query?['x_correlation_id'];
-    return query?.length == 1 &&
-        correlation != null &&
-        correlation.length == 1 &&
-        correlation.single.isNotEmpty;
   }
 
   bool _isFinishCallbackUri(Uri uri) =>
