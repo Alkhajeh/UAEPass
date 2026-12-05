@@ -41,6 +41,8 @@ Use the returned profile to link the UAE PASS user to your application account. 
 
 To manage the exchange and profile fetch separately, use `exchangeAuthorizationCode(code)` followed by `getUserInfo(accessToken)`. If the profile fetch fails, you can retry it with the valid token. Start a fresh authorization if the code expires or its exchange times out.
 
+If your app uses the [Flutter SDK](https://pub.dev/packages/uaepass), it returns the one-time code for your backend to exchange here. Use the same registered redirect URI.
+
 ## Sign a PDF
 
 Authenticate the signer through UAE PASS, check eligibility for the selected signature level, and let them review the exact version of the PDF they will sign. Use the identity mapping approved by UAE PASS to bind the expected signer to the transaction. [UAE PASS signing guide](https://docs.uaepass.ae/feature-guides/signature-integration-guide/digital-signature-single-document/signing-guide)
@@ -48,6 +50,8 @@ Authenticate the signer through UAE PASS, check eligibility for the selected sig
 1. Call `createProcess()`, then open the returned `approvalUrl`.
 2. After the approval return, call `getProcessResult()`. Once the result is `finished`, call `downloadSignedPdf()` and `finalizeSignedPdf()`.
 3. Save the verified PDF, then call `deleteProcess()` to remove the provider copy.
+
+In a Flutter app, `openApproval()` opens the approval URL and returns the user to your app. [Flutter signing guide](https://github.com/Alkhajeh/UAEPass/blob/main/packages/flutter/README.md#document-signing)
 
 ### Start signing
 
@@ -155,3 +159,9 @@ If you expect a particular signer, require the returned subject to match that id
 ## Staging demo
 
 [Run the staging demo](https://github.com/Alkhajeh/UAEPass/blob/main/packages/node/example/README.md)
+
+## Related packages
+
+- [uaepass](https://pub.dev/packages/uaepass): UAE PASS sign-in and signing approval for Flutter on Android, iOS, and Web.
+
+[All UAE PASS SDKs](https://github.com/Alkhajeh/UAEPass)

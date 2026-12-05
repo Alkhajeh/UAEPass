@@ -154,6 +154,13 @@ If your app imported individual PNGs, replace each import with a button componen
 <UaePassButtonArtwork content="sign" locale="ar" style="whiteOutline" state="focused" />
 ```
 
+## Related packages
+
+- [uaepass](https://pub.dev/packages/uaepass): UAE PASS sign-in and signing approval for Flutter on Android, iOS, and Web.
+- [@alkhajeh/uaepass-server](https://www.npmjs.com/package/@alkhajeh/uaepass-server): server-side sign-in, PDF signing, and signature verification for Node.js 22+.
+
+[All UAE PASS SDKs](https://github.com/Alkhajeh/UAEPass)
+
 ## Development
 
 From this directory, run `npm ci`, then `npm test`, `npm run lint`, and `npm run format:check`. ESLint and Prettier check the SDK and the example together. Run `npm run typecheck` in the installed example as well. The Android CI build runs Android Lint on the SDK’s native module. `bash scripts/check-packed.sh` installs a tarball into a clean bare React Native app, checks TypeScript and native autolinking, and produces both Metro bundles. Use the Expo example for staging verification with the Node demo backend. [Example guide](example/README.md)
