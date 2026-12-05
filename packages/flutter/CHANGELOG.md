@@ -1,6 +1,8 @@
-## Unreleased
+## 0.3.2
 
 - Link the Node.js server SDK from the backend sign-in step and list related packages in the README.
+- Fix Swift Package Manager resolution of the WebView dependency in the iOS example.
+- Update the example app's Gradle wrapper, `material_ui`, and `pdfrx` dependencies.
 
 ## 0.3.1
 

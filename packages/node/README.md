@@ -51,7 +51,7 @@ Authenticate the signer through UAE PASS, check eligibility for the selected sig
 2. After the approval return, call `getProcessResult()`. Once the result is `finished`, call `downloadSignedPdf()` and `finalizeSignedPdf()`.
 3. Save the verified PDF, then call `deleteProcess()` to remove the provider copy.
 
-In a Flutter app, `openApproval()` opens the approval URL and returns the user to your app. [Flutter signing guide](https://github.com/Alkhajeh/UAEPass/blob/main/packages/flutter/README.md#document-signing)
+In a Flutter app, use `openApproval()` to launch the signing flow. See the [Flutter signing guide](https://github.com/Alkhajeh/UAEPass/blob/main/packages/flutter/README.md#document-signing) for callback handling and result verification.
 
 ### Start signing
 

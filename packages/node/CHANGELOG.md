@@ -1,6 +1,7 @@
-## Unreleased
+## 0.3.1
 
-- Link the Flutter SDK from the sign-in and signing sections and list related packages in the README.
+- Link the Flutter SDK from the sign-in guide and list related packages in the README.
+- Clarify how to launch signing approval in Flutter and where to find callback handling instructions for each platform.
 
 ## 0.3.0
 
