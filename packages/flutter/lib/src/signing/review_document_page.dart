@@ -6,13 +6,32 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../authorization/flow.dart';
+
 const _maxReviewPdfBytes = 32 * 1024 * 1024;
+const _documentsPath = '/trustedx-resources/esignsp/v2/ui/documents';
+
+// Route unsupported document links to the review error instead of reloading them in the WebView.
+bool isReviewDocumentPath(Uri uri) =>
+    uri.path == _documentsPath || uri.path.startsWith('$_documentsPath/');
 
 Future<Uint8List> fetchApprovalPdf(
   WebViewController webView,
-  Uri documentUri,
+  Uri link,
   Uri approvalUri,
 ) async {
+  final documentUri = link.removeFragment();
+  final query = readUaePassQuery(documentUri);
+  final correlation = query?['x_correlation_id'];
+  if (!sharesUaePassOrigin(documentUri, approvalUri) ||
+      documentUri.authority.contains('@') ||
+      documentUri.path != '$_documentsPath/0' ||
+      query?.length != 1 ||
+      correlation == null ||
+      correlation.length != 1 ||
+      correlation.single.isEmpty) {
+    throw const FormatException('Invalid UAE PASS document link.');
+  }
   final client = http.Client();
   try {
     return await (() async {

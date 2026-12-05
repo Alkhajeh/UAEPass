@@ -20,7 +20,7 @@ Future<T?> openUaePassWebView<T extends Object>(
   initialUri,
   required T? Function(Uri uri, String state) onRedirect,
   required T failure,
-  bool Function(Uri uri)? isReviewDocument,
+  bool reviewDocuments = false,
   Locale? locale,
 }) async {
   if (!context.mounted) return null;
@@ -49,7 +49,7 @@ Future<T?> openUaePassWebView<T extends Object>(
         language: language,
         onRedirect: onRedirect,
         failure: failure,
-        isReviewDocument: isReviewDocument,
+        reviewDocuments: reviewDocuments,
       ),
     );
     return await Future.any([
@@ -83,7 +83,7 @@ class _UaePassWebViewPage<T extends Object> extends StatefulWidget {
     required this.language,
     required this.onRedirect,
     required this.failure,
-    required this.isReviewDocument,
+    required this.reviewDocuments,
   });
 
   final UaePassAppFlow flow;
@@ -94,7 +94,7 @@ class _UaePassWebViewPage<T extends Object> extends StatefulWidget {
   final String language;
   final T? Function(Uri uri, String state) onRedirect;
   final T failure;
-  final bool Function(Uri uri)? isReviewDocument;
+  final bool reviewDocuments;
 
   @override
   State<_UaePassWebViewPage<T>> createState() => _UaePassWebViewPageState<T>();
@@ -208,7 +208,7 @@ class _UaePassWebViewPageState<T extends Object>
   ) async {
     if (_activeRoute == null) return NavigationDecision.prevent;
     final uri = Uri.tryParse(request.url);
-    if (uri != null && widget.isReviewDocument?.call(uri) == true) {
+    if (widget.reviewDocuments && uri != null && isReviewDocumentPath(uri)) {
       unawaited(_openReview(uri));
       return NavigationDecision.prevent;
     }
