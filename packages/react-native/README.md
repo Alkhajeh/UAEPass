@@ -14,9 +14,7 @@ npm install /path/to/alkhajeh-uaepass-react-native-0.1.0.tgz
 
 The archive includes the native modules, generated TypeScript declarations, and the shared UAE PASS vector artwork. The SDK uses `react-native-pdf` and `react-native-blob-util` to display signing documents, and `react-native-safe-area-context` to keep modal controls clear of system bars.
 
-Register the **HTTPS redirect URI** for your mobile client with UAE PASS. The SDK intercepts it in the WebView and validates the returned state and registered redirect. Use the exact same URI for the backend exchange. Choose a separate lowercase **custom callback scheme** unique to your app for the return from the installed UAE PASS app. This example uses `ae.example.myapp`.
-
-On Android, a delayed JavaScript navigation decision can let the WebView request the redirect URI. Configure that endpoint to exclude query strings from logs and avoid exchanging the same code in a second handler.
+Register the **HTTPS redirect URI** for your mobile client with UAE PASS. The SDK checks the redirect URI and returned state before accepting an authorization code. Use the exact same URI for the backend exchange. Choose a separate lowercase **custom callback scheme** unique to your app for the return from the installed UAE PASS app. This example uses `ae.example.myapp`.
 
 ### Expo
 
@@ -140,9 +138,7 @@ try {
 await checkJobOnYourBackend(job.id);
 ```
 
-For document review, the SDK fetches the PDF using the approval WebView session and gives the renderer an app-private file URI. Closing the viewer removes the temporary file and returns to the same approval. Ending the approval also removes an open review file.
-
-On Android, if the WebView times out waiting for JavaScript, a downloadable response can reach system Downloads. The SDK cannot remove that copy. Take this limitation into account before using Android signing for sensitive documents.
+The in-app viewer uses the approval WebView session to fetch the PDF for review. Closing the viewer returns to the same approval. The SDK removes the viewer’s temporary file when the review or approval closes.
 
 `openApproval` resolves on a matching finish redirect or user dismissal. Check the authenticated backend for the signing outcome in either case and after a `launchFailed` error. A pending job can be reopened using the same approval URL. Invalid configuration throws `UaePassSigningLaunchError` with reason `invalidApprovalUri`, `invalidFinishCallbackUri`, or `invalidCallbackScheme`. Let the backend retrieve and verify the signed PDF and expected signer before offering the download.
 
