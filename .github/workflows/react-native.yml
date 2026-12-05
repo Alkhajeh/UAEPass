@@ -72,8 +72,29 @@ jobs:
       - if: matrix.platform == 'android'
         run: ./gradlew :alkhajeh_uaepass-react-native:lintDebug :app:assembleDebug -PreactNativeArchitectures=arm64-v8a
         working-directory: packages/react-native/example/android
-      - if: matrix.platform == 'ios'
-        run: |
-          pod install
-          xcodebuild -workspace UAEPASSDemo.xcworkspace -scheme UAEPASSDemo -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - name: Cache CocoaPods downloads
+        if: matrix.platform == 'ios'
+        uses: actions/cache@v5
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: pods-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/react-native/package-lock.json', 'packages/react-native/example/package-lock.json') }}
+          restore-keys: |
+            pods-${{ runner.os }}-${{ runner.arch }}-
+      - name: Install CocoaPods dependencies
+        if: matrix.platform == 'ios'
         working-directory: packages/react-native/example/ios
+        run: pod install
+      - name: Build unsigned iOS device app
+        if: matrix.platform == 'ios'
+        working-directory: packages/react-native/example/ios
+        run: >-
+          xcodebuild
+          -workspace UAEPASSDemo.xcworkspace
+          -scheme UAEPASSDemo
+          -configuration Debug
+          -sdk iphoneos
+          -destination 'generic/platform=iOS'
+          -showBuildTimingSummary
+          CODE_SIGNING_ALLOWED=NO
+          CODE_SIGNING_REQUIRED=NO
+          build
