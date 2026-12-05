@@ -144,6 +144,10 @@ void main() {
     {'signerProcessId': 'fixture-process'},
   );
   final finish = Uri.parse('http://localhost:8787/signing/finish?app=demo');
+  final document = approval.replace(
+    path: '/trustedx-resources/esignsp/v2/ui/documents/0',
+    queryParameters: {'x_correlation_id': 'fixture-correlation'},
+  );
   const signing = UaePassSigningClient(environment: UaePassEnvironment.staging);
 
   Future<void> openSigning() => signing.openApproval(
@@ -202,20 +206,18 @@ void main() {
     final approvalAttempt = openSigning();
     await tester.pumpAndSettle();
     final view = webViews.controllers.single;
-    final document = approval.replace(
-      path: '/trustedx-resources/esignsp/v2/ui/documents/0',
-      queryParameters: {'x_correlation_id': 'fixture-correlation'},
-    );
-
     expect(
       await view.navigation.navigate(
-        document.replace(host: 'elsewhere.example'),
+        Uri.https('elsewhere.example', '/frame'),
         isMainFrame: false,
       ),
       NavigationDecision.navigate,
     );
     expect(
-      await view.navigation.navigate(document, isMainFrame: false),
+      await view.navigation.navigate(
+        document.replace(fragment: 'page=1'),
+        isMainFrame: false,
+      ),
       NavigationDecision.prevent,
     );
     await tester.pumpAndSettle();
@@ -231,18 +233,41 @@ void main() {
   });
 
   testWidgets(
+    'unsupported document links show a dismissible error and preserve approval',
+    (tester) async {
+      await openHost(tester);
+      final attempt = openSigning();
+      await tester.pumpAndSettle();
+      final view = webViews.controllers.single;
+      for (final link in [
+        document.replace(host: 'id.uaepass.ae'),
+        document.replace(path: '${approval.path}/documents/1'),
+        document.replace(query: '${document.query}&extra=x'),
+      ]) {
+        expect(
+          await view.navigation.navigate(link),
+          NavigationDecision.prevent,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('The document could not be opened.'), findsOneWidget);
+        await tester.tap(find.byType(BackButton));
+        await tester.pumpAndSettle();
+        expect(view.requests, [approval]);
+      }
+      await tester.tap(find.byType(CloseButton));
+      await tester.pumpAndSettle();
+      await attempt;
+    },
+  );
+
+  testWidgets(
     'finishing approval closes its PDF review and preserves host routes',
     (tester) async {
       await openHost(tester);
       final approvalAttempt = openSigning();
       await tester.pumpAndSettle();
       final view = webViews.controllers.single;
-      await view.navigation.navigate(
-        approval.replace(
-          path: '/trustedx-resources/esignsp/v2/ui/documents/0',
-          queryParameters: {'x_correlation_id': 'fixture-correlation'},
-        ),
-      );
+      await view.navigation.navigate(document);
       await tester.pumpAndSettle();
       expect(find.byType(ReviewDocumentPage), findsOneWidget);
       final navigator = Navigator.of(hostContext);
@@ -303,14 +328,33 @@ void main() {
     expect(tester.widget<PdfViewer>(viewer).documentRef.key, isNot(first));
   });
 
-  test('accepts a 20 MiB PDF for mobile approval review', () async {
-    final document = approval.replace(
-      path: '/trustedx-resources/esignsp/v2/ui/documents/0',
-      queryParameters: {'x_correlation_id': 'fixture-correlation'},
-    );
+  test('rejects unsupported document links before making a request', () async {
+    for (final link in [
+      document.replace(host: 'id.uaepass.ae'),
+      document.replace(userInfo: 'user'),
+      document.replace(path: '${approval.path}/documents/1'),
+      document.replace(query: '${document.query}&extra=x'),
+      document.replace(query: '${document.query}&${document.query}'),
+      document.replace(query: 'x_correlation_id='),
+    ]) {
+      await expectLater(
+        http.runWithClient(
+          () => fetchApprovalPdf(WebViewController(), link, approval),
+          () => fail('Unexpected HTTP client for an unsupported document'),
+        ),
+        throwsFormatException,
+      );
+    }
+  });
+
+  test('fetches a 20 MiB review PDF without the viewer fragment', () async {
     final pdf = Uint8List(20 * 1024 * 1024)..setAll(0, '%PDF-'.codeUnits);
     final loaded = await http.runWithClient(
-      () => fetchApprovalPdf(WebViewController(), document, approval),
+      () => fetchApprovalPdf(
+        WebViewController(),
+        document.replace(fragment: 'page=1'),
+        approval,
+      ),
       () => MockClient.streaming((request, _) async {
         expect(request.url, document);
         return http.StreamedResponse(
