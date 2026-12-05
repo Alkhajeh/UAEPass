@@ -1,5 +1,6 @@
 ## 0.3.2
 
+- Keep signing PDF links with fragments such as `#page=1` in the Android and iOS document viewer. If a link is unsupported, dismiss the error to return to the same approval.
 - Link the Node.js server SDK from the backend sign-in step and list related packages in the README.
 - Fix Swift Package Manager resolution of the WebView dependency in the iOS example.
 - Update the example app's Gradle wrapper, `material_ui`, and `pdfrx` dependencies.
