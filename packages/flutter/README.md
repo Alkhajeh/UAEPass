@@ -293,3 +293,11 @@ Run the example app to try staging sign-in or signing, preview localized outcome
 - [@alkhajeh/uaepass-server](https://www.npmjs.com/package/@alkhajeh/uaepass-server): server-side sign-in, PDF signing, and signature verification for Node.js 22+.
 
 [All UAE PASS SDKs](https://github.com/Alkhajeh/UAEPass)
+
+## License
+
+[MIT License](https://github.com/Alkhajeh/UAEPass/blob/main/packages/flutter/LICENSE) © 2026 [Ali Alkhajeh](https://github.com/Alkhajeh)
+
+If you build on this SDK, please consider crediting its author and maintainer, Ali Alkhajeh, and linking to the independent [UAE PASS SDKs project](https://github.com/Alkhajeh/UAEPass).
+
+UAE PASS trademarks, logos, and official button artwork belong to their respective owners.

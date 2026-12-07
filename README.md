@@ -18,3 +18,11 @@ Flutter and React Native ship the button artwork with their SDKs. The shared art
 ## Optional end-to-end staging demo
 
 The Flutter and React Native examples share the staging API for code exchange and sample PDF signing. The Node and ASP.NET Core examples each implement it. [Flutter setup](packages/flutter/example/README.md#optional-backend-exchange) · [React Native setup](packages/react-native/example/README.md#optional-staging-backend) · [Node server](packages/node/example/README.md) · [ASP.NET Core server](packages/dotnet/example/README.md)
+
+## License
+
+[Ali Alkhajeh](https://github.com/Alkhajeh) created and maintains these SDKs under the [MIT License](LICENSE). This independent project is not affiliated with or endorsed by UAE PASS.
+
+If you build on these SDKs, please consider crediting Ali Alkhajeh and linking to the [original repository](https://github.com/Alkhajeh/UAEPass).
+
+UAE PASS trademarks, logos, and official button artwork belong to their respective owners.
