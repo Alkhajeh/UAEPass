@@ -165,3 +165,9 @@ If you expect a particular signer, require the returned subject to match that id
 - [uaepass](https://pub.dev/packages/uaepass): UAE PASS sign-in and signing approval for Flutter on Android, iOS, and Web.
 
 [All UAE PASS SDKs](https://github.com/Alkhajeh/UAEPass)
+
+## License
+
+[MIT License](https://github.com/Alkhajeh/UAEPass/blob/main/packages/node/LICENSE) © 2026 [Ali Alkhajeh](https://github.com/Alkhajeh)
+
+If you build on this SDK, please consider crediting its author and maintainer, Ali Alkhajeh, and linking to the independent [UAE PASS SDKs project](https://github.com/Alkhajeh/UAEPass).

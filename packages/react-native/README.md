@@ -176,3 +176,11 @@ If your app imported individual PNGs, replace each import with a button componen
 ## Development
 
 From this directory, run `npm ci`, then `npm test`, `npm run lint`, and `npm run format:check`. ESLint and Prettier check the SDK and the example together. Run `npm run typecheck` in the installed example as well. The Android CI build runs Android Lint on the SDK’s native module. `bash scripts/check-packed.sh` installs a tarball into a clean bare React Native app, checks TypeScript and native autolinking, and produces both Metro bundles. Use the Expo example for staging verification with the Node demo backend. [Example guide](example/README.md)
+
+## License
+
+[MIT License](https://github.com/Alkhajeh/UAEPass/blob/main/packages/react-native/LICENSE) © 2026 [Ali Alkhajeh](https://github.com/Alkhajeh)
+
+If you build on this SDK, please consider crediting its author and maintainer, Ali Alkhajeh, and linking to the independent [UAE PASS SDKs project](https://github.com/Alkhajeh/UAEPass).
+
+UAE PASS trademarks, logos, and official button artwork belong to their respective owners.

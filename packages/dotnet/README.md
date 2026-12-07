@@ -116,3 +116,9 @@ After a rejected signing token, the SDK renews the token and retries a result, d
 - [@alkhajeh/uaepass-server](https://www.npmjs.com/package/@alkhajeh/uaepass-server): server-side sign-in, PDF signing, and signature verification for Node.js 22+.
 
 [All UAE PASS SDKs](https://github.com/Alkhajeh/UAEPass)
+
+## License
+
+[MIT License](https://github.com/Alkhajeh/UAEPass/blob/main/packages/dotnet/LICENSE) © 2026 [Ali Alkhajeh](https://github.com/Alkhajeh)
+
+If you build on this SDK, please consider crediting its author and maintainer, Ali Alkhajeh, and linking to the independent [UAE PASS SDKs project](https://github.com/Alkhajeh/UAEPass).
