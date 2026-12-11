@@ -6,13 +6,15 @@ This package mirrors the Flutter SDK’s mobile flows and official English and A
 
 ## Install and register your app
 
-During development, build and pack the library with `npm ci && npm pack` in `packages/react-native`. Install the resulting archive from your app directory.
+To install a published version from npm, run this command in your app directory.
 
 ```sh
-npm install /path/to/alkhajeh-uaepass-react-native-0.1.0.tgz
+npm install @alkhajeh/uaepass-react-native
 ```
 
-The archive includes the native modules, generated TypeScript declarations, and the shared UAE PASS vector artwork. The SDK uses `react-native-pdf` and `react-native-blob-util` to display signing documents, and `react-native-safe-area-context` to keep modal controls clear of system bars.
+To install from source, run `npm ci && npm pack` in `packages/react-native`, then run `npm install /path/to/alkhajeh-uaepass-react-native-0.1.0.tgz` from your app directory.
+
+The package includes the native modules, generated TypeScript declarations, and the shared UAE PASS vector artwork. The SDK uses `react-native-pdf` and `react-native-blob-util` to display signing documents, and `react-native-safe-area-context` to keep modal controls clear of system bars.
 
 Register the **HTTPS redirect URI** for your mobile client with UAE PASS. The SDK checks the redirect URI and returned state before accepting an authorization code. Use the exact same URI for the backend exchange. Choose a separate lowercase **custom callback scheme** unique to your app for the return from the installed UAE PASS app. This example uses `ae.example.myapp`.
 
