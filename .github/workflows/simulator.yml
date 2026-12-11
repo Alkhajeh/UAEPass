@@ -1,4 +1,4 @@
-name: Simulator checks
+name: Simulator
 
 on:
   workflow_call:
@@ -28,4 +28,5 @@ jobs:
           cache: npm
           cache-dependency-path: testing/uaepass-simulator/package-lock.json
       - run: npm ci
-      - run: npm test
+      - name: Build and test simulator
+        run: npm test

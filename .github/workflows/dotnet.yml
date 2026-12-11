@@ -1,4 +1,4 @@
-name: .NET checks
+name: .NET
 
 on:
   workflow_call:
@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   checks:
-    name: .NET 10
+    name: '10'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -26,10 +26,14 @@ jobs:
           node-version: '24.x'
           cache: npm
           cache-dependency-path: testing/uaepass-simulator/package-lock.json
-      - run: npm ci && npm run build
+      - name: Build simulator
+        run: npm ci && npm run build
         working-directory: testing/uaepass-simulator
       - run: dotnet build -c Release
       - run: dotnet format UaePass.slnx --verify-no-changes --no-restore
-      - run: dotnet test -c Release --no-build
-      - run: dotnet pack src/Alkhajeh.UaePass.Server -c Release --no-build -o artifacts
-      - run: bash tools/test-package.sh
+      - name: Run unit and integration tests
+        run: dotnet test -c Release --no-build
+      - name: Pack NuGet package
+        run: dotnet pack src/Alkhajeh.UaePass.Server -c Release --no-build -o artifacts
+      - name: Test package in a clean consumer project
+        run: bash tools/test-package.sh
