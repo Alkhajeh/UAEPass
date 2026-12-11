@@ -10,7 +10,9 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: codeql-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  # Queue all main scans. Only superseded pull request runs can be cancelled.
+  group: codeql-${{ github.event_name }}-${{ github.event_name == 'push' && 'main' || github.event.pull_request.number || github.run_id }}
+  queue: ${{ github.event_name == 'push' && 'max' || 'single' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -192,12 +194,13 @@ jobs:
           languages: java-kotlin
           build-mode: manual
 
+      # Trace SDK and app compilation here. React Native CI assembles the APK.
       - name: Compile React Native Android SDK and example
         working-directory: packages/react-native/example/android
         run: >-
           ./gradlew --no-daemon
           :alkhajeh_uaepass-react-native:compileDebugJavaWithJavac
-          :app:assembleDebug
+          :app:compileDebugJavaWithJavac
           -PreactNativeArchitectures=arm64-v8a
 
       - name: Upload CodeQL analysis
