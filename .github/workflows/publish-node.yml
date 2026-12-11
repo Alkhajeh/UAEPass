@@ -13,8 +13,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify:
+    name: Verify release tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash .github/scripts/verify-release.sh node
+
   checks:
     name: Node.js
+    needs: verify
     uses: ./.github/workflows/node.yml
 
   publish:
@@ -30,24 +42,13 @@ jobs:
       run:
         working-directory: packages/node
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26.x'
+          package-manager-cache: false
           registry-url: https://registry.npmjs.org
-      - name: Verify release tag
-        run: |
-          if ! git merge-base --is-ancestor HEAD origin/main; then
-            echo 'The release tag must point to a commit on main.' >&2
-            exit 1
-          fi
-          version="$(node -p "require('./package.json').version")"
-          if [ "$GITHUB_REF_NAME" != "node-v$version" ]; then
-            printf 'Expected tag node-v%s, got %s\n' "$version" "$GITHUB_REF_NAME" >&2
-            exit 1
-          fi
       - run: npm ci
       - run: npm publish --access public
