@@ -1,4 +1,4 @@
-name: Flutter checks
+name: Flutter
 
 on:
   workflow_call:
@@ -6,12 +6,9 @@ on:
 permissions:
   contents: read
 
-env:
-  FLUTTER_VERSION: '3.50.2'
-
 jobs:
   plugin:
-    name: Plugin
+    name: SDK
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -23,20 +20,22 @@ jobs:
           persist-credentials: false
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
+          flutter-version-file: .fvmrc
           channel: stable
           cache: true
       - run: flutter pub get
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze --no-pub
       - run: flutter test --no-pub
-      - run: >-
+      - name: Test authorization and signing in Chrome
+        run: >-
           flutter test --no-pub --platform chrome
           test/web_authorization_test.dart test/signing_client_test.dart
-      - run: flutter pub publish --dry-run
+      - name: Verify pub.dev package
+        run: flutter pub publish --dry-run
 
   example:
-    name: Example
+    name: Example and Web
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -48,20 +47,22 @@ jobs:
           persist-credentials: false
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
+          flutter-version-file: .fvmrc
           channel: stable
           cache: true
       - run: flutter pub get
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze --no-pub
       - run: flutter test --no-pub
-      - run: flutter test --no-pub --platform chrome test/web_signing_test.dart
-      - run: >-
+      - name: Test signing in Chrome
+        run: flutter test --no-pub --platform chrome test/web_signing_test.dart
+      - name: Build web example
+        run: >-
           flutter build web --no-pub
           --dart-define=UAEPASS_WEB_REDIRECT_URI=http://localhost:8000
 
   android:
-    name: Android build
+    name: Android
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -78,14 +79,15 @@ jobs:
           cache: gradle
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
+          flutter-version-file: .fvmrc
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build apk --debug --no-pub
+      - name: Build Android example
+        run: flutter build apk --debug --no-pub
 
   ios:
-    name: iOS build
+    name: iOS
     runs-on: macos-26
     timeout-minutes: 30
     defaults:
@@ -97,8 +99,9 @@ jobs:
           persist-credentials: false
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
+          flutter-version-file: .fvmrc
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build ios --debug --no-codesign --no-pub
+      - name: Build unsigned iOS example
+        run: flutter build ios --debug --no-codesign --no-pub

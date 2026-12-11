@@ -1,4 +1,4 @@
-name: Publish Flutter package to pub.dev
+name: Publish Flutter to pub.dev
 
 on:
   push:
@@ -37,10 +37,12 @@ jobs:
           fi
 
   checks:
+    name: Flutter
     needs: verify
     uses: ./.github/workflows/flutter.yml
 
   publish:
+    name: Publish to pub.dev
     needs: checks
     permissions:
       contents: read

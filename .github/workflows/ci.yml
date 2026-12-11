@@ -29,7 +29,8 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - id: filter
+      - name: Select package checks
+        id: filter
         run: bash .github/scripts/changes.sh
       - name: Test change filters
         run: bash .github/scripts/test-changes.sh
@@ -51,30 +52,37 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install resvg-py==0.5.0
-      - run: python shared/button-artwork/tools/generate.py --check
-      - run: python packages/flutter/tool/sync_button_artwork.py --check
+      - name: Verify shared catalogs
+        run: python shared/button-artwork/tools/generate.py --check
+      - name: Verify Flutter assets
+        run: python packages/flutter/tool/sync_button_artwork.py --check
 
   dotnet:
+    name: .NET
     needs: changes
     if: needs.changes.outputs.dotnet == 'true'
     uses: ./.github/workflows/dotnet.yml
 
   react-native:
+    name: React Native
     needs: changes
     if: needs.changes.outputs.react_native == 'true'
     uses: ./.github/workflows/react-native.yml
 
   flutter:
+    name: Flutter
     needs: changes
     if: needs.changes.outputs.flutter == 'true'
     uses: ./.github/workflows/flutter.yml
 
   node:
+    name: Node.js
     needs: changes
     if: needs.changes.outputs.node == 'true'
     uses: ./.github/workflows/node.yml
 
   simulator:
+    name: Simulator
     needs: changes
     if: needs.changes.outputs.simulator == 'true'
     uses: ./.github/workflows/simulator.yml
@@ -85,11 +93,15 @@ jobs:
     needs: [changes, artwork, flutter, node, dotnet, simulator, react-native]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions: {}
     steps:
-      - env:
+      - name: Require successful selection and checks
+        env:
+          SELECTION: ${{ needs.changes.result }}
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
           echo "Job results: $RESULTS"
+          [[ "$SELECTION" == success ]] || exit 1
           for result in $RESULTS; do
             case "$result" in
               success|skipped) ;;

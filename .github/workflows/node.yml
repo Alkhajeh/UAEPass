@@ -1,4 +1,4 @@
-name: Node checks
+name: Node.js
 
 on:
   workflow_call:
@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   checks:
-    name: Node.js ${{ matrix.node }}
+    name: ${{ matrix.node }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -28,6 +28,8 @@ jobs:
           cache: npm
           cache-dependency-path: packages/node/package-lock.json
       - run: npm ci
-      - run: npm test
-      - if: matrix.node == '26.x'
+      - name: Build and test SDK
+        run: npm test
+      - name: Verify npm package
+        if: matrix.node == '26.x'
         run: npm pack --dry-run

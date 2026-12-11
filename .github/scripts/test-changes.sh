@@ -45,6 +45,7 @@ change 'codeql react_native' packages/react-native/example/package.json
 change 'codeql flutter' packages/flutter/lib/uaepass.dart
 change 'codeql flutter swift' packages/flutter/example/ios/Runner/AppDelegate.swift
 change 'codeql flutter swift' packages/flutter/pubspec.lock
+change 'codeql flutter swift' .fvmrc
 change 'artwork codeql flutter react_native simulator' shared/button-artwork/manifest.json
 change 'codeql dotnet simulator' testing/uaepass-simulator/src/server.ts
 change "$all" .github/workflows/ci.yml

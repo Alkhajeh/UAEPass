@@ -1,4 +1,4 @@
-name: Publish Node package to npm
+name: Publish Node.js to npm
 
 on:
   push:
@@ -14,9 +14,11 @@ concurrency:
 
 jobs:
   checks:
+    name: Node.js
     uses: ./.github/workflows/node.yml
 
   publish:
+    name: Publish to npm
     needs: checks
     runs-on: ubuntu-latest
     environment: npm

@@ -27,9 +27,9 @@ select_check codeql '.'
 shared='shared/button-artwork/'
 select_check artwork "$shared|packages/flutter/(assets/|tool/sync_button_artwork\.py$|lib/src/branding/)"
 select_check dotnet 'packages/dotnet/|testing/uaepass-simulator/'
-select_check flutter "$shared|packages/flutter/"
+select_check flutter "$shared|packages/flutter/|\.fvmrc$"
 # The regular Flutter build still covers Dart and artwork changes.
-select_check swift 'packages/flutter/(example/)?(ios/|hook/|(pubspec(_overrides)?\.yaml|pubspec\.lock|build\.yaml|\.metadata)$)'
+select_check swift '\.fvmrc$|packages/flutter/(example/)?(ios/|hook/|(pubspec(_overrides)?\.yaml|pubspec\.lock|build\.yaml|\.metadata)$)'
 select_check node 'packages/node/'
 select_check react_native "$shared|packages/react-native/"
 select_check simulator "$shared|testing/uaepass-simulator/"

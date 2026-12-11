@@ -1,4 +1,4 @@
-name: Publish React Native SDK to npm
+name: Publish React Native to npm
 
 on:
   push:
@@ -14,9 +14,11 @@ concurrency:
 
 jobs:
   checks:
+    name: React Native
     uses: ./.github/workflows/react-native.yml
 
   publish:
+    name: Publish to npm
     needs: checks
     runs-on: ubuntu-latest
     environment: npm

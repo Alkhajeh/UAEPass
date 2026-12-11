@@ -1,12 +1,14 @@
-name: React Native checks
+name: React Native
+
 on:
   workflow_call:
+
 permissions:
   contents: read
 
 jobs:
   sdk:
-    name: React Native SDK
+    name: SDK
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults:
@@ -22,18 +24,21 @@ jobs:
           cache: npm
           cache-dependency-path: packages/react-native/package-lock.json
       - run: npm ci
-      - run: npm test
-      - run: npm run lint && npm run format:check
-      - run: bash scripts/check-packed.sh
+      - name: Build and test SDK
+        run: npm test
+      - name: Check lint and formatting
+        run: npm run lint && npm run format:check
+      - name: Test packed SDK in a bare React Native app
+        run: bash scripts/check-packed.sh
 
   example:
-    name: Expo example (${{ matrix.platform }})
+    name: ${{ matrix.label }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { platform: android, runner: ubuntu-latest }
-          - { platform: ios, runner: macos-26 }
+          - { platform: android, label: Android, runner: ubuntu-latest }
+          - { platform: ios, label: iOS, runner: macos-26 }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     defaults:
@@ -56,7 +61,8 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
-      - run: npm ci && npm run build
+      - name: Build SDK for the example
+        run: npm ci && npm run build
         working-directory: packages/react-native
       - run: npm ci
       - name: Check Expo dependencies, lint and types
@@ -65,12 +71,15 @@ jobs:
           npx expo install --check
           npm run lint
           npm run typecheck
-      - run: |
+      - name: Verify a second Expo prebuild keeps callback registration unique
+        run: |
           npx expo prebuild --platform ${{ matrix.platform }} --no-install
           npx expo prebuild --platform ${{ matrix.platform }} --no-install
           python3 ../scripts/check-registration.py ${{ matrix.platform }}
-      - run: npx expo export --platform ${{ matrix.platform }} --output-dir "${RUNNER_TEMP}/expo-bundle"
-      - if: matrix.platform == 'android'
+      - name: Export Expo bundle
+        run: npx expo export --platform ${{ matrix.platform }} --output-dir "${RUNNER_TEMP}/expo-bundle"
+      - name: Lint Android SDK and build example
+        if: matrix.platform == 'android'
         run: ./gradlew :alkhajeh_uaepass-react-native:lintDebug :app:assembleDebug -PreactNativeArchitectures=arm64-v8a
         working-directory: packages/react-native/example/android
       - name: Cache CocoaPods downloads
@@ -85,7 +94,7 @@ jobs:
         if: matrix.platform == 'ios'
         working-directory: packages/react-native/example/ios
         run: pod install
-      - name: Build unsigned iOS device app
+      - name: Build unsigned iOS example
         if: matrix.platform == 'ios'
         working-directory: packages/react-native/example/ios
         run: >-

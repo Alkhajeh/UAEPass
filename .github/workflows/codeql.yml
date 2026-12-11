@@ -1,4 +1,4 @@
-name: CodeQL Advanced
+name: CodeQL
 
 on:
   push:
@@ -13,37 +13,9 @@ concurrency:
   group: codeql-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  FLUTTER_VERSION: '3.50.2'
-
 jobs:
-  analyze:
-    needs: changes
-    if: needs.changes.outputs.codeql == 'true'
-    name: Analyze (${{ matrix.language }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    permissions:
-      contents: read
-      security-events: write
-    strategy:
-      fail-fast: false
-      matrix:
-        language: [actions, csharp, javascript-typescript, python]
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: github/codeql-action/init@v4
-        with:
-          languages: ${{ matrix.language }}
-          build-mode: none
-      - uses: github/codeql-action/analyze@v4
-        with:
-          category: '/language:${{ matrix.language }}'
-
   changes:
-    name: Select CodeQL scans
+    name: Select scans
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -58,13 +30,45 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - id: filter
+      - name: Select language scans
+        id: filter
         run: bash .github/scripts/changes.sh
+
+  analyze:
+    needs: changes
+    if: needs.changes.outputs.codeql == 'true'
+    name: Analyze (${{ matrix.label }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { language: actions, label: GitHub Actions }
+          - { language: csharp, label: 'C#' }
+          - { language: javascript-typescript, label: JavaScript and TypeScript }
+          - { language: python, label: Python }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - name: Upload CodeQL analysis
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: '/language:${{ matrix.language }}'
 
   analyze-flutter:
     needs: changes
     if: needs.changes.outputs.flutter == 'true'
-    name: Analyze (${{ matrix.language }})
+    name: Analyze (Flutter ${{ matrix.language == 'swift' && 'iOS' || 'Android' }})
     runs-on: ${{ matrix.language == 'swift' && 'macos-26' || 'ubuntu-latest' }}
     timeout-minutes: 45
     permissions:
@@ -89,7 +93,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
+          flutter-version-file: .fvmrc
           channel: stable
           cache: true
 
@@ -153,8 +157,7 @@ jobs:
       run:
         working-directory: packages/react-native/example
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
