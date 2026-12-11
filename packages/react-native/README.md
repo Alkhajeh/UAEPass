@@ -1,26 +1,49 @@
 # UAE PASS for React Native
 
-Use UAE PASS sign-in, logout, and single-document signing approval in an Android or iOS app. The SDK opens the installed UAE PASS app or the embedded sign-in page and returns a one-time authorization code. Your backend exchanges the code, establishes the app session, and verifies signed PDFs.
+An independently maintained React Native SDK for UAE PASS sign-in, logout, and single-document PDF signing approval on Android and iOS. It includes the official English and Arabic buttons and supports Expo development builds and bare React Native apps.
 
-This package mirrors the Flutter SDK’s mobile flows and official English and Arabic buttons. Install it independently in a React Native app. The tested configuration uses React 19.3, React Native 0.88.1, and an Expo SDK 58 development build. The bare React Native baseline targets Android API 24 and iOS 15.1 or later. The Expo example targets iOS 16.4 or later.
+The app opens UAE PASS or the embedded sign-in page and receives a one-time authorization code. Your backend exchanges the code and establishes an app session. For signing, your backend starts the transaction and verifies the signed PDF, and your app opens the approval screen.
 
-## Install and register your app
+```tsx
+import {
+  UaePassProvider, UaePassSignInButton,
+  type Grant, type Result, type UaePassClient,
+} from '@alkhajeh/uaepass-react-native';
 
-To install a published version from npm, run this command in your app directory.
+export function SignInApp({ client, onResult }: {
+  client: UaePassClient;
+  onResult: (result: Result<Grant>) => Promise<void>;
+}) {
+  return (
+    <UaePassProvider>
+      <UaePassSignInButton client={client} onResult={onResult} />
+    </UaePassProvider>
+  );
+}
+```
+
+[Expo setup](#expo-setup) · [Bare React Native setup](#bare-react-native-setup) · [Sign in](#sign-in) · [Document signing](#document-signing) · [Button options](#button-options)
+
+## Requirements
+
+- The SDK supports React `>=19.3.0 <20` and React Native `^0.88.1`. The bare app targets Android API 24+ and iOS 15.1+. The Expo SDK 58 example uses React Native 0.88.2 and targets iOS 16.4+.
+- A UAE PASS mobile client ID and the exact **HTTPS redirect URI** registered for that client. Use the same URI and UAE PASS environment in the app and backend.
+- A separate **callback scheme** to reopen your app during handoff from the installed UAE PASS app. Choose a unique lowercase scheme based on your app ID. The examples use `ae.example.myapp`. Use the same scheme in your native setup and client configuration.
+
+## Expo setup
+
+### 1. Install the SDK and native peers
+
+Run these commands in your Expo app directory. Expo selects compatible versions of the shared WebView and SVG renderer. The SDK expects `react-native-webview@^14.0.1` and `react-native-svg@^15.16.0`.
 
 ```sh
 npm install @alkhajeh/uaepass-react-native
+npx expo install react-native-webview react-native-svg
 ```
 
-To install from source, run `npm ci && npm pack` in `packages/react-native`, then run `npm install /path/to/alkhajeh-uaepass-react-native-0.1.0.tgz` from your app directory.
+### 2. Register the callback and rebuild
 
-The package includes the native modules, generated TypeScript declarations, and the shared UAE PASS vector artwork. The SDK uses `react-native-pdf` and `react-native-blob-util` to display signing documents, and `react-native-safe-area-context` to keep modal controls clear of system bars.
-
-Register the **HTTPS redirect URI** for your mobile client with UAE PASS. The SDK checks the redirect URI and returned state before accepting an authorization code. Use the exact same URI for the backend exchange. Choose a separate lowercase **custom callback scheme** unique to your app for the return from the installed UAE PASS app. This example uses `ae.example.myapp`.
-
-### Expo
-
-The SDK shares the app’s `react-native-svg` and `react-native-webview` through required peer dependencies. Use `npx expo install react-native-svg react-native-webview` to select versions for your Expo SDK. The SVG peer range is `^15.16.0`. The Expo SDK 58 example uses 15.16.0. Add the config plugin to your app configuration and rebuild the development client. [Example guide](example/README.md)
+Add the SDK’s config plugin to the `plugins` array in your app configuration. It registers your callback scheme on Android and iOS and adds the UAE PASS app query schemes on iOS.
 
 ```json
 {
@@ -32,26 +55,31 @@ The SDK shares the app’s `react-native-svg` and `react-native-webview` through
 }
 ```
 
-### Bare React Native
-
-The React Native Community CLI discovers native modules from the app’s directly declared dependencies. Declare WebView, the PDF viewer, the file adapter, the SVG renderer, and the safe-area module in the bare app so the CLI links them on both platforms.
+This SDK requires a development build with its native modules. For a local build, apply the plugin with Expo Prebuild, then build for your target platform.
 
 ```sh
-npm install react-native-webview@14.0.1 react-native-pdf@7.0.5 react-native-blob-util@1.2.0 react-native-safe-area-context@5.11.1 react-native-svg@15.16.0
+npx expo prebuild
+npx expo run:android
+# or: npx expo run:ios
 ```
 
-After installing the SVG renderer, reinstall iOS pods and rebuild your native app. In iOS `Info.plist`, append `uaepass` and `uaepassstg` to `LSApplicationQueriesSchemes` and add your callback scheme to a `CFBundleURLTypes` entry.
+Continue with [Sign in](#sign-in).
 
-```xml
-<key>LSApplicationQueriesSchemes</key>
-<array><string>uaepass</string><string>uaepassstg</string></array>
-<key>CFBundleURLTypes</key>
-<array><dict><key>CFBundleURLSchemes</key><array><string>ae.example.myapp</string></array></dict></array>
+## Bare React Native setup
+
+### 1. Install the SDK and native dependencies
+
+Declare the following packages directly in your app so the React Native Community CLI can autolink the SDK, WebView, PDF viewer, file adapter, safe-area module, and SVG renderer. These are the versions used by the bare integration check.
+
+```sh
+npm install @alkhajeh/uaepass-react-native react-native-webview@14.0.1 react-native-pdf@7.0.5 react-native-blob-util@1.2.0 react-native-safe-area-context@5.11.1 react-native-svg@15.16.2
 ```
 
-The SDK uses React Native Linking for iOS handoff and targets the installed UAE PASS package explicitly on Android. Use the React Native template's `SceneDelegate.scene(_:openURLContexts:)` forwarding to `RCTLinkingManager`. If your app has its own delegate, preserve that call alongside your other URL handlers. Apps without a scene delegate forward the application open-URL callback to `RCTLinkingManager`.
+### 2. Register the callback on each platform
 
-On Android, add this filter to the exported `singleTask` main activity in `AndroidManifest.xml`. The library manifest supplies the two UAE PASS package visibility queries.
+#### Android
+
+Add this filter to the exported `singleTask` main activity in `AndroidManifest.xml`. The library manifest supplies the two UAE PASS package visibility queries.
 
 ```xml
 <intent-filter>
@@ -63,9 +91,26 @@ On Android, add this filter to the exported `singleTask` main activity in `Andro
 </intent-filter>
 ```
 
+#### iOS
+
+In your app's `Info.plist`, append `uaepass` and `uaepassstg` to `LSApplicationQueriesSchemes` and add your callback scheme to `CFBundleURLTypes`.
+
+```xml
+<key>LSApplicationQueriesSchemes</key>
+<array><string>uaepass</string><string>uaepassstg</string></array>
+<key>CFBundleURLTypes</key>
+<array><dict><key>CFBundleURLSchemes</key><array><string>ae.example.myapp</string></array></dict></array>
+```
+
+The SDK uses React Native Linking for iOS handoff and targets the installed UAE PASS package explicitly on Android. Use the React Native template's `SceneDelegate.scene(_:openURLContexts:)` forwarding to `RCTLinkingManager`. If your app has its own delegate, preserve that call alongside your other URL handlers. Apps without a scene delegate forward the application open-URL callback to `RCTLinkingManager`.
+
+Install the iOS pods after adding the dependencies, then rebuild the native app for the target platform. Continue with [Sign in](#sign-in).
+
 ## Sign in
 
-Mount one provider above your navigation. The client accepts `staging` or `production`, the registered client ID and redirect URI, the app-return scheme, and optional scopes. The default scope is `urn:uae:digitalid:profile:general`.
+### Add the button and handle the result
+
+Create one client and mount one `UaePassProvider` above your navigation. Replace the client ID and redirect URI below with the values registered for your app. Use the callback scheme from your Expo or bare setup.
 
 ```tsx
 import { Alert } from 'react-native';
@@ -75,8 +120,8 @@ import {
 
 const client = new UaePassClient({
   environment: 'staging',
-  clientId: 'sandbox_stage',
-  redirectUri: 'https://localhost:8000',
+  clientId: 'your-client-id',
+  redirectUri: 'https://service.example/uaepass/callback',
   callbackScheme: 'ae.example.myapp',
 });
 
@@ -99,7 +144,9 @@ export default function App() {
 }
 ```
 
-Handle exchange errors inside `onResult`. The button waits for your callback to finish and re-enables itself. If the exchange fails, start a fresh authorization before retrying. For an imperative flow, `client.signIn` maps a thrown exchange error to `exchangeFailed`.
+Handle exchange errors inside `onResult`. The button waits for your callback to finish and re-enables itself. If the exchange fails, start a fresh authorization before retrying.
+
+### Complete sign-in on your backend
 
 Implement `exchangeOnYourBackend` to send the grant’s `code` and `redirectUri` to your backend over HTTPS. Your server handles the rest of sign-in.
 
@@ -107,17 +154,19 @@ Implement `exchangeOnYourBackend` to send the grant’s `code` and `redirectUri`
 2. Fetch the profile, enforce your service’s eligibility rules, and find the linked account using the UAE PASS `uuid`. Keep `sub` as a separate identifier.
 3. Establish your app session or return a typed failure the app can display. Keep the client secret and provider tokens on the backend and exclude grants, profile data, and provider URLs from logs.
 
-The repository includes backend SDKs for Node.js and .NET. [Node.js sign-in](../node/README.md) · [.NET sign-in](../dotnet/README.md)
+The repository includes backend SDKs for Node.js and .NET. [Node.js sign-in](../node/README.md#sign-in) · [.NET sign-in](../dotnet/README.md#sign-in)
 
-Use `client.authorize({locale, signal})` for the grant or `client.signIn({locale, signal, exchangeCode})` to receive an app-owned session. Return a typed `Result<T>` from `exchangeCode`. The result union uses `{type:'success', value}`, `{type:'cancelled'}`, and `{type:'failure', reason}`. `signInMessage(result, locale, serviceProviderName)` gives localized cancellation, technical, and eligibility messages. Pass an abort signal for an imperative flow tied to a screen’s lifetime. All clients in the same JavaScript runtime share one active SDK operation. A concurrent authorization returns the `alreadyInProgress` failure.
+### Sign out
 
 Invalidate the host session and call `await client.logout()` to finish provider logout in the embedded browser. It returns true on a validated logout return. A dismissal, failed navigation, or busy client returns false.
 
-## Sign a document
+## Document signing
 
 Authenticate the signer and have your backend create an Advanced or Qualified signing job for a specific PDF version. Retain the transaction ID and give the user a way to review that version before approval. To enable the document link in UAE PASS, set `views.document_agreement.skip_server_id` to `"false"` when creating the process. The Node SDK sets this option. [Node signing guide](../node/README.md#sign-a-pdf)
 
-Call `openApproval` from the signing button’s handler with the approval URL and exact finish URL returned by your backend. Use the same environment and custom scheme as sign-in.
+### Open approval
+
+Call `openSigningApproval(job)` from the signing button’s `onPress` handler. Supply the approval URL and exact finish URL returned by your backend. Use the same environment and custom scheme as sign-in.
 
 ```tsx
 import {
@@ -125,26 +174,31 @@ import {
 } from '@alkhajeh/uaepass-react-native';
 
 const signing = new UaePassSigningClient('staging');
-try {
-  await signing.openApproval({
-    approvalUri: job.approvalUri,
-    finishCallbackUri: job.finishCallbackUri,
-    callbackScheme: 'ae.example.myapp',
-    locale: 'ar',
-  });
-} catch (error) {
-  if (!(error instanceof UaePassSigningLaunchError) || error.reason !== 'launchFailed') {
-    throw error;
+
+async function openSigningApproval(job: { id: string; approvalUri: string; finishCallbackUri: string }) {
+  try {
+    await signing.openApproval({
+      approvalUri: job.approvalUri,
+      finishCallbackUri: job.finishCallbackUri,
+      callbackScheme: 'ae.example.myapp',
+      locale: 'ar',
+    });
+  } catch (error) {
+    if (!(error instanceof UaePassSigningLaunchError) || error.reason !== 'launchFailed') {
+      throw error;
+    }
   }
+  await checkJobOnYourBackend(job.id);
 }
-await checkJobOnYourBackend(job.id);
 ```
 
 The in-app viewer uses the approval WebView session to fetch the PDF for review. Closing the viewer returns to the same approval. The SDK removes the viewer’s temporary file when the review or approval closes.
 
+### Check the result
+
 `openApproval` resolves on a matching finish redirect or user dismissal. Check the authenticated backend for the signing outcome in either case and after a `launchFailed` error. A pending job can be reopened using the same approval URL. Invalid configuration throws `UaePassSigningLaunchError` with reason `invalidApprovalUri`, `invalidFinishCallbackUri`, or `invalidCallbackScheme`. Let the backend retrieve and verify the signed PDF and expected signer before offering the download.
 
-## Official buttons
+## Button options
 
 | Prop | Values and behavior |
 | --- | --- |
@@ -158,15 +212,21 @@ The in-app viewer uses the approval WebView session to fetch the PDF for review.
 
 Reserve at least 190 × 60 layout points for sign-in in either language, or 220 × 60 for all text variants. With less space, sign-in and login can use logo-only artwork while retaining their localized accessible names.
 
-The SDK draws the official English and Arabic letter outlines and fingerprint from the shared offline catalog. The npm archive includes the catalog and `vector-assets/provenance.json`, which identifies the source archives and content hashes. [Shared artwork manifest](https://github.com/Alkhajeh/UAEPass/blob/main/shared/button-artwork/manifest.json)
-
-If you used an earlier development build, rename the artwork prop `style` to `variant` and the TypeScript type `ButtonStyle` to `ButtonVariant`.
-
-If your app imported individual PNGs, replace each import with a button component or a static preview. Use `UaePassButtonArtwork` from the package root to display a preview. It accepts the same locale, shape, and variant options, all sign-in content choices plus `sign`, and an optional `state` of `active`, `focused`, `pressed`, or `disabled`.
+For a static preview, render `UaePassButtonArtwork` from the package root. It accepts the same locale, shape, and variant options, all sign-in content choices plus `sign`, and an optional `state` of `active`, `focused`, `pressed`, or `disabled`.
 
 ```tsx
 <UaePassButtonArtwork content="sign" locale="ar" variant="whiteOutline" state="focused" />
 ```
+
+## Optional configuration
+
+- **Programmatic authorization.** Call `client.authorize({locale, signal})` to receive a typed grant, cancellation, or failure. To exchange the grant for an app session, use `client.signIn({locale, signal, exchangeCode})` and return a `Result<T>` from your exchange callback. A thrown exchange error becomes `exchangeFailed`.
+- **Cancellation and concurrency.** Pass an abort signal to cancel an imperative operation when its screen closes. All clients in one JavaScript runtime share one active SDK operation. A concurrent authorization returns `alreadyInProgress`.
+- **Environment, scopes, and messages.** Choose `staging` or `production` in the client configuration. The default scope is `urn:uae:digitalid:profile:general`. Pass `scopes` if your approved integration requires different scopes. Use `signInMessage(result, locale, serviceProviderName)` for localized cancellation, failure, and eligibility messages.
+
+## Example app
+
+Run the Expo example to try staging sign-in and PDF signing, preview localized sign-in outcomes offline, and explore the English and Arabic buttons. [Example app instructions](example/README.md)
 
 ## Related packages
 
@@ -174,10 +234,6 @@ If your app imported individual PNGs, replace each import with a button componen
 - [@alkhajeh/uaepass-server](https://www.npmjs.com/package/@alkhajeh/uaepass-server): server-side sign-in, PDF signing, and signature verification for Node.js 22+.
 
 [All UAE PASS SDKs](https://github.com/Alkhajeh/UAEPass)
-
-## Development
-
-From this directory, run `npm ci`, then `npm test`, `npm run lint`, and `npm run format:check`. ESLint and Prettier check the SDK and the example together. Run `npm run typecheck` in the installed example as well. The Android CI build runs Android Lint on the SDK’s native module. `bash scripts/check-packed.sh` installs a tarball into a clean bare React Native app, checks TypeScript and native autolinking, and produces both Metro bundles. Use the Expo example for staging verification with the Node demo backend. [Example guide](example/README.md)
 
 ## License
 
