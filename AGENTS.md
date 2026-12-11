@@ -28,6 +28,7 @@ Client SDKs handle sign-in and open signing approvals. Server SDKs exchange auth
 - Prefer version ranges that reflect verified compatibility, especially for peer dependencies. Exact versions are appropriate when needed for framework compatibility, tooling or reproducible builds.
 - Avoid overrides, forced installs and disabling compatibility checks. Document the reason for any necessary exception.
 - Limit updates to relevant dependencies, respect each package's lockfile conventions and verify affected SDKs and examples.
+- Pin external GitHub Actions and reusable workflows to the upstream release commit SHA with a version comment.
 
 ## Development checks
 
@@ -98,5 +99,5 @@ If `artifacts` contains multiple versions, pass the newly built `.nupkg` path to
 - Before release, run the package checks and applicable staging checks. Verify package contents with `flutter pub publish --dry-run` from `packages/flutter` or `npm pack --dry-run` from `packages/node`, as applicable.
 - On mobile, verify UAE PASS app handoff and embedded-browser fallback on each supported platform. On web, verify approval, cancellation, backend exchange and logout in English and Arabic. Include a cold browser return and confirm code exchange starts [within 10 seconds](https://docs.uaepass.ae/faq/common-integration-issues).
 - Reserve version bumps for release work. Create or push release tags and publish packages only with explicit authorization. Pushing a release tag triggers publication.
-- Tag the merged commit on `main` with the package version. Match [`flutter-v<version>`](.github/workflows/publish-flutter.yml) to the pubspec and changelog, and [`node-v<version>`](.github/workflows/publish-node.yml) or [`react-native-v<version>`](.github/workflows/publish-react-native.yml) to the corresponding `package.json`.
+- The [release check](.github/scripts/verify-release.sh) verifies the tagged commit is on `main` and the tag matches the package version before builds start. Match [`flutter-v<version>`](.github/workflows/publish-flutter.yml) to the pubspec and changelog, and [`node-v<version>`](.github/workflows/publish-node.yml) or [`react-native-v<version>`](.github/workflows/publish-react-native.yml) to the corresponding `package.json`.
 - Keep all three tag patterns under the admin-only "Release tags" ruleset. Limit the `pub.dev` environment to `flutter-v*` and the `npm` environment to `node-v*` and `react-native-v*`. Configure each [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) with its own workflow filename, the `npm` environment and direct publish permission.

@@ -17,24 +17,12 @@ jobs:
     name: Verify release tag
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    defaults:
-      run:
-        working-directory: packages/flutter
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - run: |
-          if ! git merge-base --is-ancestor HEAD origin/main; then
-            echo 'The release tag must point to a commit on main.' >&2
-            exit 1
-          fi
-          version="$(sed -n 's/^version:[[:space:]]*//p' pubspec.yaml | tr -d "\"'[:space:]")"
-          if [ "$GITHUB_REF_NAME" != "flutter-v$version" ]; then
-            printf 'Expected tag flutter-v%s, got %s\n' "$version" "$GITHUB_REF_NAME" >&2
-            exit 1
-          fi
+      - run: bash .github/scripts/verify-release.sh flutter
 
   checks:
     name: Flutter
@@ -47,7 +35,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
     with:
       environment: pub.dev
       working-directory: packages/flutter
