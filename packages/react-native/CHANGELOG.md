@@ -1,4 +1,8 @@
-## Unreleased
+## 0.1.1
+
+- Document separate Expo and bare React Native setup paths and the shared sign-in and signing flows.
+
+## 0.1.0
 
 - Add UAE PASS sign-in and logout on Android and iOS, including app handoff, embedded-browser fallback, and authorization code exchange through the host backend.
 - Add signing approval with in-app PDF review for signing jobs created by the host backend.
