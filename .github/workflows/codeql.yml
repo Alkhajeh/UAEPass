@@ -10,7 +10,9 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: codeql-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  # Queue all main scans. Only superseded pull request runs can be cancelled.
+  group: codeql-${{ github.event_name }}-${{ github.event_name == 'push' && 'main' || github.event.pull_request.number || github.run_id }}
+  queue: ${{ github.event_name == 'push' && 'max' || 'single' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -197,13 +199,23 @@ jobs:
         run: >-
           ./gradlew --no-daemon
           :alkhajeh_uaepass-react-native:compileDebugJavaWithJavac
-          :app:assembleDebug
+          :app:compileDebugJavaWithJavac
           -PreactNativeArchitectures=arm64-v8a
 
       - name: Upload CodeQL analysis
         uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           category: '/language:java-kotlin/react-native-android'
+
+      - name: Compare native source coverage for this benchmark
+        shell: bash
+        run: |
+          unzip -Z1 "$RUNNER_TEMP/codeql_databases/java/src.zip" |
+            sed -nE 's#^.*/UAEPass/UAEPass/(.*\.(java|kt))$#\1#p' |
+            LC_ALL=C sort > "$RUNNER_TEMP/native-paths"
+          wc -l "$RUNNER_TEMP/native-paths"
+          sha256sum "$RUNNER_TEMP/native-paths"
+          grep -E '/ae/(example/)?uaepass/' "$RUNNER_TEMP/native-paths"
 
   codeql-ok:
     name: codeql-ok
