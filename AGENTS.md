@@ -81,7 +81,7 @@ If `artifacts` contains multiple versions, pass the newly built `.nupkg` path to
 
 **Shared artwork.** With Python 3.11 and `resvg-py==0.5.0`, run `python shared/button-artwork/tools/generate.py` then `python packages/flutter/tool/sync_button_artwork.py` from the repository root. Use `--check` on both to verify without regenerating. Run the client SDK and simulator checks, cover the full button variant matrix and verify English and Arabic in the demos.
 
-[CI](.github/workflows/ci.yml) and [CodeQL](.github/workflows/codeql.yml) use [shared change filters](.github/scripts/changes.sh). Markdown-only pull requests skip package builds and scans. Check `ci-ok` and `codeql-ok` independently and review security alerts separately.
+[CI](.github/workflows/ci.yml) and [CodeQL](.github/workflows/codeql.yml) use [shared change filters](.github/scripts/changes.sh). Markdown-only pull requests skip package builds and scans. CodeQL queues pushes to `main` and cancels superseded pull request runs. Check `ci-ok` and `codeql-ok` independently and review security alerts separately.
 
 ## Integration boundaries
 

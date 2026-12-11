@@ -194,6 +194,7 @@ jobs:
           languages: java-kotlin
           build-mode: manual
 
+      # Trace SDK and app compilation here. React Native CI assembles the APK.
       - name: Compile React Native Android SDK and example
         working-directory: packages/react-native/example/android
         run: >-
@@ -206,16 +207,6 @@ jobs:
         uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           category: '/language:java-kotlin/react-native-android'
-
-      - name: Compare native source coverage for this benchmark
-        shell: bash
-        run: |
-          unzip -Z1 "$RUNNER_TEMP/codeql_databases/java/src.zip" |
-            sed -nE 's#^.*/UAEPass/UAEPass/(.*\.(java|kt))$#\1#p' |
-            LC_ALL=C sort > "$RUNNER_TEMP/native-paths"
-          wc -l "$RUNNER_TEMP/native-paths"
-          sha256sum "$RUNNER_TEMP/native-paths"
-          grep -E '/ae/(example/)?uaepass/' "$RUNNER_TEMP/native-paths"
 
   codeql-ok:
     name: codeql-ok
