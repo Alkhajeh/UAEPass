@@ -31,7 +31,7 @@ Widget buildSignInButton() => UaePassSignInButton(
 
 ## Requirements
 
-- Flutter 3.50.1+ and Dart 3.14+
+- Flutter 3.50.0+ and Dart 3.14+
 - Android API 24+, iOS 15+, or a Flutter Web app
 - A UAE PASS client ID and a registered redirect URI for your environment and channel. [UAE PASS mobile guide](https://docs.uaepass.ae/feature-guides/authentication/mobile-application) · [UAE PASS web guide](https://docs.uaepass.ae/feature-guides/authentication/web-application)
 
