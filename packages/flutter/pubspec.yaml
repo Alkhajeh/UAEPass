@@ -1,6 +1,6 @@
 name: uaepass
 description: UAE PASS sign-in and document signing approval on Android, iOS, and web, with official branded buttons.
-version: 0.3.2
+version: 0.3.3
 repository: https://github.com/Alkhajeh/UAEPass
 issue_tracker: https://github.com/Alkhajeh/UAEPass/issues
 screenshots:
@@ -9,7 +9,7 @@ screenshots:
 
 environment:
   sdk: ^3.14.0
-  flutter: ">=3.50.1"
+  flutter: ">=3.50.0"
 
 dependencies:
   flutter:

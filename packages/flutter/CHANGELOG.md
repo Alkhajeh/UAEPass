@@ -1,3 +1,7 @@
+## 0.3.3
+
+- Lower the minimum supported Flutter version from 3.50.1 to 3.50.0.
+
 ## 0.3.2
 
 - Keep signing PDF links with fragments such as `#page=1` in the Android and iOS document viewer. If a link is unsupported, dismiss the error to return to the same approval.
