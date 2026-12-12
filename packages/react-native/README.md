@@ -1,6 +1,6 @@
 # UAE PASS for React Native
 
-An independently maintained React Native SDK for UAE PASS sign-in, logout, and single-document PDF signing approval on Android and iOS. It includes the official English and Arabic buttons and supports Expo development builds and bare React Native apps.
+An independently maintained React Native SDK for UAE PASS sign-in, facial transaction confirmation, logout, and single-document PDF signing approval on Android and iOS. It includes the official English and Arabic buttons and supports Expo development builds and bare React Native apps.
 
 The app opens UAE PASS or the embedded sign-in page and receives a one-time authorization code. Your backend exchanges the code and establishes an app session. For signing, your backend starts the transaction and verifies the signed PDF, and your app opens the approval screen.
 
@@ -22,7 +22,7 @@ export function SignInApp({ client, onResult }: {
 }
 ```
 
-[Expo setup](#expo-setup) · [Bare React Native setup](#bare-react-native-setup) · [Sign in](#sign-in) · [Document signing](#document-signing) · [Button options](#button-options)
+[Expo setup](#expo-setup) · [Bare React Native setup](#bare-react-native-setup) · [Sign in](#sign-in) · [Face verification](#face-verification) · [Document signing](#document-signing) · [Button options](#button-options)
 
 ## Requirements
 
@@ -159,6 +159,35 @@ The repository includes backend SDKs for Node.js and .NET. [Node.js sign-in](../
 ### Sign out
 
 Invalidate the host session and call `await client.logout()` to finish provider logout in the embedded browser. It returns true on a validated logout return. A dismissal, failed navigation, or busy client returns false.
+
+## Face verification
+
+Use [facial transaction confirmation](https://docs.uaepass.ae/facial-biometric-transactions-confirmation) after standard UAE PASS sign-in. Configure the dedicated face client ID and its exact registered redirect URI for staging or production. The SDK rejects the public sign-in client `sandbox_stage`. [Staging requires enrolled users](https://docs.uaepass.ae/facial-biometric-transactions-confirmation/steps-to-integrate).
+
+Use the same `UaePassProvider` and mobile callback scheme as sign-in.
+
+```ts
+import { UaePassFaceVerificationClient } from '@alkhajeh/uaepass-react-native';
+
+const face = new UaePassFaceVerificationClient({
+  environment: 'production',
+  clientId: faceClientId,
+  redirectUri: faceRedirectUri,
+  callbackScheme: 'com.example.yourapp',
+});
+const result = await face.verify({
+  idn: signedInIdn,
+  exchangeCode: verifyOnBackend,
+});
+```
+
+For manual exchange, call `face.authorize({ idn: signedInIdn })` to obtain the one-time grant. Both methods accept `locale` and an abort `signal`.
+
+Supply the signed-in user's verified Emirates ID in compact or hyphenated form. The SDK sends the 15 digits as `username`. Keep authorization URLs out of logs and analytics. Accounts without an Emirates ID, including visitors, are unsupported.
+
+Implement `verifyOnBackend` with the same callback signature as sign-in. Send the grant's code promptly to your authenticated backend. Return success only after the backend verifies the code with the dedicated credentials and matches the IDN from its own records. UAE PASS enforces the facial challenge through the registration. The app cannot infer it from a code alone.
+
+Handle cancellation and failure as you would for sign-in. An invalid IDN returns `authorizationFailed` before navigation. Stop the action on any unsuccessful result and never fall back to ordinary login for confirmation.
 
 ## Document signing
 

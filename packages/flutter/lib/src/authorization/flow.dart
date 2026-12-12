@@ -22,16 +22,20 @@ final class UaePassAuthorizationFlow {
     callbackScheme: configuration.callbackScheme,
   );
 
-  Uri authorizationUri({required String state, required bool appInstalled}) =>
-      buildUaePassAuthorizationUri(
-        environment: configuration.environment,
-        redirectUri: configuration.redirectUri,
-        clientId: configuration.clientId,
-        state: state,
-        scopes: configuration.scopes,
-        language: language,
-        appHandoff: appInstalled,
-      );
+  Uri authorizationUri({
+    required String state,
+    required bool appInstalled,
+    String? username,
+  }) => buildUaePassAuthorizationUri(
+    environment: configuration.environment,
+    redirectUri: configuration.redirectUri,
+    clientId: configuration.clientId,
+    state: state,
+    scopes: configuration.scopes,
+    language: language,
+    appHandoff: appInstalled,
+    username: username,
+  );
 
   UaePassResult<UaePassAuthorizationGrant>? authorizationResult(
     Uri uri,
@@ -127,6 +131,19 @@ String generateUaePassState() {
   return base64UrlEncode(List.generate(32, (_) => random.nextInt(256)));
 }
 
+void validateFaceClientId(String clientId) {
+  if (clientId.trim().toLowerCase() == 'sandbox_stage') {
+    throw ArgumentError(
+      'Provide a dedicated UAE PASS face verification client ID.',
+    );
+  }
+}
+
+String? faceUsername(String idn) =>
+    RegExp(r'^784(?:[0-9]{12}|-[0-9]{4}-[0-9]{7}-[0-9])$').hasMatch(idn)
+    ? idn.replaceAll('-', '')
+    : null;
+
 Uri buildUaePassAuthorizationUri({
   required UaePassEnvironment environment,
   required Uri redirectUri,
@@ -135,12 +152,14 @@ Uri buildUaePassAuthorizationUri({
   required List<String> scopes,
   required String language,
   bool appHandoff = false,
+  String? username,
 }) => Uri.https(uaePassApiHost(environment), '/idshub/authorize', {
   'redirect_uri': redirectUri.toString(),
   'client_id': clientId,
   'state': state,
   'response_type': 'code',
   'scope': scopes.join(' '),
+  'username': ?username,
   'acr_values': appHandoff
       ? 'urn:digitalid:authentication:flow:mobileondevice'
       : 'urn:safelayer:tws:policies:authentication:level:low',
@@ -162,6 +181,13 @@ bool matchesUaePassRedirect(Uri uri, Uri redirect) =>
     (uri.path.isEmpty ? '/' : uri.path) ==
         (redirect.path.isEmpty ? '/' : redirect.path);
 
+bool matchesUaePassRedirectQuery(
+  Map<String, List<String>> query,
+  Uri redirect,
+) => redirect.queryParametersAll.entries.every(
+  (entry) => listEquals(query[entry.key], entry.value),
+);
+
 const _cancellationErrors = {
   'invalid_request',
   'login_required',
@@ -179,9 +205,7 @@ UaePassResult<UaePassAuthorizationGrant> parseUaePassAuthorizationResult(
       uri.userInfo.isNotEmpty ||
       uri.hasFragment ||
       !listEquals(query['state'], [state]) ||
-      !redirect.queryParametersAll.entries.every(
-        (entry) => listEquals(query[entry.key], entry.value),
-      )) {
+      !matchesUaePassRedirectQuery(query, redirect)) {
     return const UaePassFailure(UaePassFailureReason.authorizationFailed);
   }
 

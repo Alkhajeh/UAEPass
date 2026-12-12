@@ -79,8 +79,9 @@ final class UaePassClient {
 
   Future<UaePassResult<UaePassAuthorizationGrant>> _authorize(
     BuildContext context,
-    Locale? locale,
-  ) async {
+    Locale? locale, {
+    String? username,
+  }) async {
     if (!context.mounted) return const UaePassCancelled();
     final flow = UaePassAuthorizationFlow(
       configuration: configuration,
@@ -92,6 +93,7 @@ final class UaePassClient {
           flow: flow.appFlow,
           initialUri: (state, platform) async => flow.authorizationUri(
             state: state,
+            username: username,
             appInstalled: await platform.isAppInstalled(
               configuration.environment,
             ),
@@ -103,5 +105,52 @@ final class UaePassClient {
           locale: locale,
         );
     return result ?? const UaePassCancelled();
+  }
+}
+
+/// Requests confirmation using a dedicated UAE PASS face registration.
+final class UaePassFaceVerificationClient {
+  UaePassFaceVerificationClient(UaePassConfiguration configuration)
+    : _client = UaePassClient(configuration) {
+    validateFaceClientId(configuration.clientId);
+  }
+
+  final UaePassClient _client;
+  UaePassConfiguration get configuration => _client.configuration;
+
+  /// Requests a code for verification on the signed-in user's backend.
+  Future<UaePassResult<UaePassAuthorizationGrant>> authorize(
+    BuildContext context, {
+    required String idn,
+    Locale? locale,
+  }) => _client._runAttempt(
+    () => _request(context, idn, locale),
+    UaePassClient._busy,
+  );
+
+  /// Completes confirmation through the host's backend verification callback.
+  Future<UaePassResult<T>> verify<T>(
+    BuildContext context, {
+    required String idn,
+    required UaePassCodeExchange<T> exchangeCode,
+    Locale? locale,
+  }) => _client._runAttempt(
+    () async => exchangeUaePassResult(
+      await _request(context, idn, locale),
+      exchangeCode,
+    ),
+    UaePassClient._busy,
+  );
+
+  Future<UaePassResult<UaePassAuthorizationGrant>> _request(
+    BuildContext context,
+    String idn,
+    Locale? locale,
+  ) async {
+    final username = faceUsername(idn);
+    if (username == null) {
+      return const UaePassFailure(UaePassFailureReason.authorizationFailed);
+    }
+    return _client._authorize(context, locale, username: username);
   }
 }

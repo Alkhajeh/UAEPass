@@ -9,6 +9,7 @@ import {
 import { signingSamlSsoPath } from '../protocol/signing.js';
 import { gatewayAccessForbidden, hasRepeatedFields, identityServerError, jsonError, mediaType, negotiateIdentityResponse, singleValue } from '../shared/http.js';
 import { html } from '../ui/html.js';
+import { createFaceVerification } from './face-verification.js';
 import { authorizationError, optionalQueryValue, readRequestedScopes, validateAuthorizationRequest } from './authorization-request.js';
 import { createAuthorizationConsent } from './consent.js';
 import type { createOpenId } from './openid.js';
@@ -63,8 +64,12 @@ export function createAuthorize(ctx: AuthContext, verifiedIdTokenSubject: Return
     finishAuthorization, openIdSessionState, providerErrorPage, rememberResume, previousResume,
   } = ctx;
   const consent = createAuthorizationConsent(ctx);
+  const face = createFaceVerification(ctx);
 
   function authorize(_request: Request, url: URL) {
+    if (ctx.face && url.searchParams.getAll('client_id').includes(ctx.face.clientId) && hasRepeatedFields(url.searchParams)) {
+      return new Response(null, { status: 400 });
+    }
     const fields = ['scope', 'ui_locales', 'prompt', 'acr_values', 'response_type', 'client_id'];
     if (fields.some(name => url.searchParams.getAll(name).some(value => /[\t\n\r]/.test(value)))) {
       return gatewayAccessForbidden();
@@ -107,6 +112,10 @@ export function createAuthorize(ctx: AuthContext, verifiedIdTokenSubject: Return
     const isPost = request.method === 'POST';
     const forwardsForm = isPost && request.headers.get('Content-Type') === formMediaType;
     const form = isPost ? new URLSearchParams(await request.text()) : undefined;
+    if (ctx.face && form && (query.get('client_id') === ctx.face.clientId || form.get('client_id') === ctx.face.clientId) &&
+        [...form.keys()].some(name => query.has(name))) {
+      return new Response(null, { status: 400 });
+    }
     if (form?.has('sessionDataKeyConsent')) return consent.submit(request, form) ?? rejectAuthorization('Invalid authorization request');
     if (hasRepeatedFields(query) || (form && hasRepeatedFields(form))) {
       const firstField = (name: string) => (forwardsForm ? form?.get(name) : null) ?? query.get(name);
@@ -144,6 +153,10 @@ export function createAuthorize(ctx: AuthContext, verifiedIdTokenSubject: Return
     if (requestedClient === undefined) return rejectAuthorization('Invalid authorization request');
     if (identityBlankValue.test(requestedClient)) return rejectAuthorization('Client Id is not present in the authorization request');
     if (redirectUri === undefined) return rejectAuthorization('invalid.redirect.uri');
+    if (ctx.face && requestedClient === ctx.face.clientId) {
+      if (!ctx.face.redirectOrigins.has(redirectUri)) return rejectAuthorization('callback.not.match');
+      return face.start(request.method, searchParams, requestedClient, redirectUri);
+    }
     if (requestedClient !== clientId) return rejectAuthorization('application.not.found');
     if (!redirectOrigins.has(redirectUri)) return rejectAuthorization('callback.not.match');
     const authorization = validateAuthorizationRequest(request.method, searchParams, clientId, redirectUri);
@@ -316,5 +329,5 @@ export function createAuthorize(ctx: AuthContext, verifiedIdTokenSubject: Return
     return providerErrorPage();
   }
 
-  return { authorize, oauthAuthorize, oauthError, retryAuthorization, startSigningLogin, resumeSigningLogin, consentPage: consent.view };
+  return { authorize, faceDecision: face.decide, oauthAuthorize, oauthError, retryAuthorization, startSigningLogin, resumeSigningLogin, consentPage: consent.view };
 }

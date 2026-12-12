@@ -4,6 +4,7 @@ abstract interface class UaePassBrowser {
 
   Uri get location;
 
+  Iterable<String> get sessionKeys;
   String? readSession(String key);
   void writeSession(String key, String value);
   void removeSession(String key);

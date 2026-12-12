@@ -69,6 +69,7 @@ jobs:
         if: matrix.platform == 'android'
         run: |
           npx expo install --check
+          npx --yes expo-doctor
           npm run lint
           npm run typecheck
       - name: Verify a second Expo prebuild keeps callback registration unique

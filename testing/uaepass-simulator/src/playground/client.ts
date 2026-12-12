@@ -2,7 +2,7 @@ import { authorizationPath, browserAcr, exchangePath, generalProfileScope, logou
 import { pendingResultError, processesPath, signaturePolicy, signingProcess, signingScope, tokenPath, validationPath } from '../protocol/signing.js';
 import { actionProfiles, authPolicy, type SoapAction, soapPasswordType, updateSignatureType, xmlnsDss, xmlnsSoap, xmlnsTrustedX, xmlnsWsse } from '../protocol/soap.js';
 import { Buffer } from 'node:buffer';
-import type { AuthRegistration, SigningRegistration, UaePassSimulator } from '../index.js';
+import type { AuthRegistration, FaceRegistration, SigningRegistration, UaePassSimulator } from '../index.js';
 import { basicCredentials } from '../shared/http.js';
 import { simulatedPdf } from '../shared/pdf.js';
 import { escapeXml } from '../shared/soap-xml.js';
@@ -47,13 +47,13 @@ export function createPlaygroundClient({ origin, auth, signing, simulator }: Pla
 
   const request = (target: string | URL, init?: RequestInit) => simulator.handle(new Request(new URL(target, origin), init));
 
-  async function exchange(code: string): Promise<Profile> {
+  async function exchange(code: string, registration: FaceRegistration = auth): Promise<Profile> {
     const tokenUrl = url(exchangePath, {
-      grant_type: 'authorization_code', redirect_uri: auth.redirectUri, code,
+      grant_type: 'authorization_code', redirect_uri: registration.redirectUri, code,
     });
     const token = await expectOk(await request(tokenUrl, {
       method: 'POST', headers: {
-        Authorization: basicCredentials(auth.clientId, auth.clientSecret),
+        Authorization: basicCredentials(registration.clientId, registration.clientSecret),
         'Content-Type': 'multipart/form-data; charset=UTF-8',
       },
     }));
@@ -169,9 +169,10 @@ export function createPlaygroundClient({ origin, auth, signing, simulator }: Pla
 
   return {
     sample, exchange, startSigning, finishSigning, deleteSigning,
-    authorize: (state: string) => url(authorizationPath, {
-      client_id: auth.clientId, redirect_uri: auth.redirectUri, response_type: 'code', state,
-      scope: [generalProfileScope, profileTypeScope, unifiedIdScope].join(' '),
+    authorize: (state: string, registration: FaceRegistration = auth, username?: string) => url(authorizationPath, {
+      client_id: registration.clientId, redirect_uri: registration.redirectUri, response_type: 'code', state,
+      ...(username && { username }),
+      scope: username ? generalProfileScope : [generalProfileScope, profileTypeScope, unifiedIdScope].join(' '),
       acr_values: browserAcr, ui_locales: 'en',
     }),
     logout: () => url(logoutPath, { redirect_uri: auth.logoutRedirectUri }),

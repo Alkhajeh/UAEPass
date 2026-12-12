@@ -23,6 +23,59 @@ public sealed class AuthClientTests
 
     private static UaePassClient Client(HttpClient http) => new(Config, new ProviderTransport(Origin, http));
 
+    [Theory]
+    [InlineData("784000000000001", "subject-a", null)]
+    [InlineData("784-0000-0000000-1", "subject-b", null)]
+    [InlineData(null, "visitor", "missing_idn")]
+    [InlineData("", "subject", "missing_idn")]
+    [InlineData("784-000000000001", "subject", "invalid_idn")]
+    [InlineData("784000000000002", "subject", "identity_mismatch")]
+    public async Task VerifiesOnlyNormalizedFaceIdn(string? idn, string sub, string? failure)
+    {
+        var paths = new List<string>();
+        using var http = new HttpClient(new Handler((request, _) =>
+        {
+            paths.Add(request.RequestUri!.AbsolutePath);
+            if (request.Method == HttpMethod.Post)
+            {
+                Assert.Equal(Registered, System.Web.HttpUtility.ParseQueryString(request.RequestUri.Query)["redirect_uri"]);
+                Assert.Equal("Basic Zml4dHVyZS1jbGllbnQ6Zml4dHVyZS1zZWNyZXQ=", request.Headers.Authorization?.ToString());
+                return Task.FromResult(Reply(Token));
+            }
+            return Task.FromResult(Reply(JsonSerializer.Serialize(new { sub, idn })));
+        }));
+        var client = new UaePassFaceVerificationClient(Config, new ProviderTransport(Origin, http));
+        var result = client.VerifyAsync("fixture-code", "784-0000-0000000-1");
+        if (failure is null) await result;
+        else
+        {
+            var error = await Assert.ThrowsAsync<UaePassException>(() => result);
+            Assert.Equal((failure, "userinfo"), (error.Code, error.Operation));
+            Assert.DoesNotContain("784", error.Message);
+            Assert.DoesNotContain("fixture", error.Message);
+        }
+        Assert.Equal(new[] { "/idshub/token", "/idshub/userinfo" }, paths);
+    }
+
+    [Fact]
+    public async Task FaceChecksInputBeforeExchangeAndPropagatesProviderFailureOnce()
+    {
+        Assert.Throws<ArgumentException>(() => new UaePassFaceVerificationClient(Config with { ClientId = "sandbox_stage" }));
+        int requests = 0;
+        using var http = new HttpClient(new Handler((_, _) =>
+        {
+            requests++;
+            return Task.FromResult(Reply("""{"error":"invalid_grant"}""", 400));
+        }));
+        var client = new UaePassFaceVerificationClient(Config, new ProviderTransport(Origin, http));
+        foreach (string invalid in new[] { "", "784-000000000001", "784000000000001\n", "123000000000001" })
+            await Assert.ThrowsAsync<ArgumentException>(() => client.VerifyAsync("fixture-code", invalid));
+        Assert.Equal(0, requests);
+        var error = await Assert.ThrowsAsync<UaePassException>(() => client.VerifyAsync("fixture-code", "784000000000001"));
+        Assert.Equal("invalid_grant", error.Code);
+        Assert.Equal(1, requests);
+    }
+
     [Fact]
     public async Task ExchangesOnceAndFetchesProfileWithOriginalRedirectAndOpaqueCode()
     {

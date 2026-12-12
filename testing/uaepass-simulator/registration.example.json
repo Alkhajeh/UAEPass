@@ -6,6 +6,11 @@
     "logoutRedirectUri": "http://localhost:8910/signed-out",
     "browserWaitSeconds": 300
   },
+  "faceVerification": {
+    "clientId": "standalone-face",
+    "clientSecret": "synthetic-face-secret",
+    "redirectUri": "http://localhost:8910/face/returned"
+  },
   "signing": {
     "clientId": "standalone-signing",
     "clientSecret": "synthetic-signing-secret",

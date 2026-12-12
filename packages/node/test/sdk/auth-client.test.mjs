@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  createUaePassClient, UaePassError, UaePassGender, UaePassProfileType, UaePassUserType,
+  createUaePassClient, createUaePassFaceVerificationClient, UaePassError, UaePassGender, UaePassProfileType, UaePassUserType,
 } from '@alkhajeh/uaepass-server';
 
 const config = {
@@ -17,6 +17,56 @@ const token = {
   scope: 'profile   extra',
 };
 const code = 'code+opaque/fixture';
+
+test('face verification matches only normalized IDN and never returns a profile', async (t) => {
+  const client = createUaePassFaceVerificationClient({ ...config, environment: 'production' });
+  const expectedIdn = '784-0000-0000000-1';
+  let profile;
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    calls.push(url.pathname);
+    assert.equal(url.origin, 'https://id.uaepass.ae');
+    if (init.method === 'POST') {
+      assert.equal(url.searchParams.get('redirect_uri'), config.redirectUri);
+      assert.equal(init.headers.Authorization, 'Basic Zml4dHVyZS1jbGllbnQ6Zml4dHVyZS1zZWNyZXQ=');
+      return Response.json(token);
+    }
+    return Response.json(profile);
+  });
+  const cases = [
+    ['784000000000001'], [expectedIdn], [undefined, 'missing_idn'], ['', 'missing_idn'],
+    ['784-000000000001', 'invalid_idn'], ['784000000000002', 'identity_mismatch'],
+    [123, 'invalid_response'],
+  ];
+  for (const [attempt, [idn, error]] of cases.entries()) {
+    profile = { sub: 'subject-' + attempt, idn };
+    const result = client.verify({ code: code + attempt, expectedIdn });
+    if (error) {
+      await assert.rejects(result, (e) => {
+        assert.ok(e instanceof UaePassError);
+        assert.equal(e.code, error);
+        assert.equal(e.operation, 'userinfo');
+        assert.doesNotMatch(e.message, /784|fixture|subject-/);
+        return true;
+      });
+    } else {
+      assert.equal(await result, undefined);
+    }
+    assert.deepEqual(calls.splice(0), ['/idshub/token', '/idshub/userinfo']);
+  }
+});
+
+test('face verification validates input before exchange and propagates provider errors once', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ error: 'invalid_grant' }, { status: 400 }));
+  assert.throws(() => createUaePassFaceVerificationClient({ ...config, clientId: 'sandbox_stage' }), TypeError);
+  const client = createUaePassFaceVerificationClient(config);
+  for (const expectedIdn of [undefined, '', '784-000000000001', '784000000000001\n', '123000000000001']) {
+    await assert.rejects(client.verify({ code, expectedIdn }), TypeError);
+  }
+  assert.equal(fetch.mock.callCount(), 0);
+  await assert.rejects(client.verify({ code, expectedIdn: '784000000000001' }), { code: 'invalid_grant' });
+  assert.equal(fetch.mock.callCount(), 1);
+});
 
 test('exchanges a code and fetches the profile using the documented wire format', async (t) => {
   const profile = { uuid: 'resident-id', sub: 'provider/sub', userType: 'SOP3' };

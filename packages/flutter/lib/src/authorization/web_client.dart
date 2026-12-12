@@ -10,12 +10,19 @@ import 'result.dart';
 
 /// Authorizes users with UAE PASS in the current browser tab.
 final class UaePassWebClient {
-  UaePassWebClient(this.configuration)
-    : _sessionKey =
-          'uaepass.authorization.${jsonEncode([configuration.environment.name, configuration.clientId, configuration.redirectUri.toString()])}';
+  UaePassWebClient(UaePassWebConfiguration configuration)
+    : this._(configuration, face: false);
+
+  UaePassWebClient._(this.configuration, {required bool face})
+    : _face = face,
+      _sessionKey =
+          '${_sessionPrefix(face)}${jsonEncode([configuration.environment.name, configuration.clientId, configuration.redirectUri.toString()])}';
 
   final UaePassWebConfiguration configuration;
   final String _sessionKey;
+  final bool _face;
+  static String _sessionPrefix(bool face) =>
+      face ? 'uaepass.face.' : 'uaepass.authorization.';
 
   static const _attemptLifetime = Duration(minutes: 10);
   static const _failure = UaePassFailure<Never>(
@@ -26,7 +33,11 @@ final class UaePassWebClient {
   ///
   /// Success means navigation was requested. Complete the new page's attempt
   /// with [completeAuthorization] or [completeSignIn] at startup.
-  UaePassResult<void> startAuthorization({Locale locale = const Locale('en')}) {
+  UaePassResult<void> startAuthorization({
+    Locale locale = const Locale('en'),
+  }) => _start(locale);
+
+  UaePassResult<void> _start(Locale locale, {String? username}) {
     final browser = UaePassBrowser.instance;
     final redirect = configuration.redirectUri;
     try {
@@ -41,6 +52,7 @@ final class UaePassWebClient {
         clientId: configuration.clientId,
         state: state,
         scopes: configuration.scopes,
+        username: username,
         language: locale.languageCode == 'ar' ? 'ar' : 'en',
       );
       browser.writeSession(
@@ -79,23 +91,49 @@ final class UaePassWebClient {
         return null;
       }
 
+      var defer = false;
       try {
-        final state = _pendingState(browser);
+        final state = _pendingState(browser, _sessionKey);
         if (state == null || !listEquals(query?['state'], [state])) {
+          if (query?['state'] case [final incoming]) {
+            defer = _otherFlowOwns(browser, current, incoming);
+            if (defer) return null;
+          }
           return _failure;
         }
         browser.removeSession(_sessionKey);
         return parseUaePassAuthorizationResult(current, redirect, state);
       } finally {
-        browser.replaceUrl(redirect);
+        if (!defer) browser.replaceUrl(redirect);
       }
     } catch (_) {
       return _failure;
     }
   }
 
-  String? _pendingState(UaePassBrowser browser) {
-    final attempt = browser.readSession(_sessionKey);
+  // Different registrations can share a callback. Only a live attempt for
+  // this redirect and this exact state may take ownership of the return.
+  bool _otherFlowOwns(UaePassBrowser browser, Uri current, String incoming) {
+    final prefix = _sessionPrefix(!_face);
+    for (final key in browser.sessionKeys) {
+      if (!key.startsWith(prefix) || _pendingState(browser, key) != incoming) {
+        continue;
+      }
+      if (jsonDecode(key.substring(prefix.length)) case [
+        _,
+        _,
+        final String value,
+      ]) {
+        final redirect = Uri.parse(value);
+        return matchesUaePassRedirect(current, redirect) &&
+            matchesUaePassRedirectQuery(current.queryParametersAll, redirect);
+      }
+    }
+    return false;
+  }
+
+  String? _pendingState(UaePassBrowser browser, String key) {
+    final attempt = browser.readSession(key);
     if (attempt == null) return null;
     try {
       if (jsonDecode(attempt)
@@ -107,7 +145,7 @@ final class UaePassWebClient {
     } on FormatException {
       // Discard an unreadable attempt just like an expired one.
     }
-    browser.removeSession(_sessionKey);
+    if (key == _sessionKey) browser.removeSession(key);
     return null;
   }
 
@@ -136,4 +174,34 @@ final class UaePassWebClient {
     }
     return buildUaePassLogoutUri(configuration.environment, redirectUri);
   }
+}
+
+/// Requests confirmation in the current tab using a dedicated face registration.
+final class UaePassWebFaceVerificationClient {
+  UaePassWebFaceVerificationClient(UaePassWebConfiguration configuration)
+    : _client = UaePassWebClient._(configuration, face: true) {
+    validateFaceClientId(configuration.clientId);
+  }
+
+  final UaePassWebClient _client;
+  UaePassWebConfiguration get configuration => _client.configuration;
+
+  /// Starts navigation. Complete the callback once on page load.
+  UaePassResult<void> startAuthorization({
+    required String idn,
+    Locale locale = const Locale('en'),
+  }) {
+    final username = faceUsername(idn);
+    if (username == null) return UaePassWebClient._failure;
+    return _client._start(locale, username: username);
+  }
+
+  /// Consumes a face grant for backend verification, or returns null on ordinary loads.
+  UaePassResult<UaePassAuthorizationGrant>? completeAuthorization() =>
+      _client.completeAuthorization();
+
+  /// Completes a face callback with the host's backend verification result.
+  Future<UaePassResult<T>?> completeVerification<T>({
+    required UaePassCodeExchange<T> exchangeCode,
+  }) => _client.completeSignIn(exchangeCode: exchangeCode);
 }

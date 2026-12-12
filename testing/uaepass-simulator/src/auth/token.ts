@@ -53,7 +53,8 @@ function readJsonParameters(text: string): URLSearchParams {
   return fields;
 }
 
-export function issueAccessToken({ now, tokens, activeTokens }: AuthConfig & AuthState, persona: Persona, scopes: string[]) {
+export function issueAccessToken(ctx: AuthConfig & AuthState, persona: Persona, scopes: string[], clientId = ctx.clientId) {
+  const { now, tokens, activeTokens } = ctx;
   const scope = scopes.join(' ');
   const currentTime = now();
   let forPersona = activeTokens.get(persona);
@@ -61,11 +62,12 @@ export function issueAccessToken({ now, tokens, activeTokens }: AuthConfig & Aut
     forPersona = new Map();
     activeTokens.set(persona, forPersona);
   }
-  let token = forPersona.get(scope);
+  const key = JSON.stringify([clientId, scope]);
+  let token = forPersona.get(key);
   if (!token || !accessTokenIsActive(token, currentTime)) {
     if (token) tokens.delete(`Bearer ${token.value}`);
-    token = { value: randomUUID(), persona, scopes, expiresAt: currentTime + tokenLifetimeSeconds * 1000 };
-    forPersona.set(scope, token);
+    token = { value: randomUUID(), clientId, persona, scopes, expiresAt: currentTime + tokenLifetimeSeconds * 1000 };
+    forPersona.set(key, token);
     tokens.set(`Bearer ${token.value}`, token);
   }
   return { token, scope, expiresIn: Math.floor((token.expiresAt - currentTime) / 1000) };
@@ -187,7 +189,9 @@ export function createTokenEndpoint(
 
     // Only the gateway accepts query credentials. The gateway still prefers the entire form pair when supplied.
     const credentialFields = identity || form.has('client_id') || form.has('client_secret') ? form : query;
-    const invalidClient = exchangeClientFailure(request.headers.get('Authorization'), credentialFields);
+    const authorization = request.headers.get('Authorization');
+    const face = ctx.face && authorization === ctx.face.credentials ? ctx.face : undefined;
+    const invalidClient = face ? undefined : exchangeClientFailure(authorization, credentialFields);
     if (invalidClient) return invalidClient;
     if (identity && grantType !== 'authorization_code') {
       return oauthTokenError(400, 'unauthorized_client', unauthorizedGrantDescription);
@@ -201,7 +205,7 @@ export function createTokenEndpoint(
     }
     if (!requestedRedirect) return oauthTokenError(400, 'invalid_request', 'Missing parameters: redirect_uri');
     const grant = exchanges.get(code);
-    if (!grant || grant.clientId !== clientId) {
+    if (!grant || grant.clientId !== (face?.clientId ?? clientId)) {
       return oauthTokenError(400, 'invalid_grant', 'Invalid authorization code received from token request');
     }
     if (grant.disposition === 'inactive') {
@@ -239,7 +243,7 @@ export function createTokenEndpoint(
     const { persona } = grant;
     const scopes = [...new Set(grant.scopes)].sort();
     const openId = scopes.includes('openid');
-    const { token, scope, expiresIn } = issueAccessToken(ctx, persona, scopes);
+    const { token, scope, expiresIn } = issueAccessToken(ctx, persona, scopes, grant.clientId);
     const success = identity ? { headers: { 'Cache-Control': 'no-store', Pragma: 'no-cache' } } : undefined;
     if (openId) {
       const idToken = issueIdToken({ accessToken: token.value, code, persona, scopes, sessionId: grant.sessionId, acr: grant.acr,

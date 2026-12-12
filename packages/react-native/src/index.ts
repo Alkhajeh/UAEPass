@@ -1,4 +1,4 @@
-export { UaePassClient, UaePassSigningClient } from './client';
+export { UaePassClient, UaePassFaceVerificationClient, UaePassSigningClient } from './client';
 export type { Options } from './client';
 export { UaePassProvider } from './Provider';
 export { UaePassButtonArtwork, UaePassSignInButton, UaePassSignDocumentButton } from './buttons';

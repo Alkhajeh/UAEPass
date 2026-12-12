@@ -134,6 +134,7 @@ export interface CodeGrant {
 }
 
 export interface AccessToken {
+  clientId: string;
   value: string;
   persona: Persona;
   scopes: string[];
@@ -141,6 +142,7 @@ export interface AccessToken {
 }
 
 export interface AuthConfig {
+  face?: { clientId: string; credentials: string; redirectOrigins: ReadonlyMap<string, string> };
   clientId: string;
   clientSecret: string;
   redirectOrigins: ReadonlyMap<string, string>;

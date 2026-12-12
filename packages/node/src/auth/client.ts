@@ -42,6 +42,9 @@ export interface UaePassClient {
 }
 
 const errorMessages = {
+  missing_idn: 'UAE PASS did not return an Emirates ID.',
+  invalid_idn: 'UAE PASS returned an invalid Emirates ID.',
+  identity_mismatch: 'The verified identity does not match the signed-in user.',
   invalid_grant: 'UAE PASS rejected the authorization code.',
   redirect_mismatch: 'UAE PASS rejected the registered redirect URI.',
   invalid_client: 'UAE PASS rejected the server credentials.',

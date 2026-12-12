@@ -1,8 +1,8 @@
 # UAE PASS for .NET
 
-An independently maintained .NET 10 server library for UAE PASS sign-in, single-document PDF signing, and signature verification. The SDK calls UAE PASS directly using the .NET runtime libraries.
+An independently maintained .NET 10 server library for UAE PASS sign-in, facial transaction confirmation, single-document PDF signing, and signature verification. The SDK calls UAE PASS directly using the .NET runtime libraries.
 
-[Sign in](#sign-in) · [Sign a PDF](#sign-a-pdf) · [Verify an existing PDF](#verify-an-existing-pdf)
+[Sign in](#sign-in) · [Face verification](#face-verification) · [Sign a PDF](#sign-a-pdf) · [Verify an existing PDF](#verify-an-existing-pdf)
 
 ## Install and configure
 
@@ -33,6 +33,27 @@ Use `profile.Uuid` for account linking under your approved integration. `profile
 To retry profile lookup independently, call `ExchangeAuthorizationCodeAsync` once, retain the server-side access token, and call `GetUserInfoAsync`. Start fresh authorization when the exchange times out or the code expires.
 
 If your app uses the [Flutter SDK](https://pub.dev/packages/uaepass), it returns the one-time code for your backend to exchange here. Use the same registered redirect URI.
+
+## Face verification
+
+Use [facial transaction confirmation](https://docs.uaepass.ae/facial-biometric-transactions-confirmation) after standard UAE PASS sign-in. Configure the dedicated face client ID and its exact registered redirect URI for staging or production. The SDK rejects the public sign-in client `sandbox_stage`. [Staging requires enrolled users](https://docs.uaepass.ae/facial-biometric-transactions-confirmation/steps-to-integrate).
+
+Keep the dedicated face client secret on the server.
+
+```csharp
+var face = new UaePassFaceVerificationClient(new UaePassConfig(
+    UaePassEnvironment.Production, faceClientId, faceClientSecret, faceRedirectUri));
+
+await face.VerifyAsync(validatedFaceCode, session.VerifiedIdn, cancellationToken);
+```
+
+An invalid expected IDN raises `ArgumentException` before exchange. Handle `UaePassException` as for sign-in. Identity errors have operation `userinfo` and code `missing_idn`, `invalid_idn` or `identity_mismatch`.
+
+Use the IDN saved by your backend during the user's original UAE PASS sign-in. Validate the application session and bind the pending action to that user. After OAuth state validation, exchange the fresh face code once. The original login access token is unnecessary. Your application manages session expiry and any required reauthentication.
+
+The method completes without returning a profile or token. Accept only the original, unchanged action and consume its approval once. Reject cancellation, expiry and all failures. Never take the expected IDN from the incoming request or log codes, IDs, tokens or request URLs.
+
+Both IDNs must match the compact `784XXXXXXXXXXXX` or hyphenated `784-XXXX-XXXXXXX-X` format with decimal digits. The SDK compares the digits. Visitors without an IDN are unsupported. [UAE PASS recommends checking both `sub` and Emirates ID](https://docs.uaepass.ae/facial-biometric-transactions-confirmation/generic-implementation-guidelines). This method compares only IDN. Confirm this policy and fresh facial enforcement with UAE PASS for your registration. A matching profile by itself cannot prove a face check occurred.
 
 ## Sign a PDF
 

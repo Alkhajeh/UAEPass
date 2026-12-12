@@ -138,6 +138,81 @@ void main() {
     },
   );
 
+  final face = UaePassFaceVerificationClient(client.configuration);
+  const idn = '784-0000-0000000-1';
+
+  testWidgets(
+    'face verification uses the existing app handoff and backend callback',
+    (tester) async {
+      await openHost(tester);
+      appInstalled = true;
+      final exchanges = <UaePassAuthorizationGrant>[];
+      bool? concurrentLogout;
+      final attempt = face.verify(
+        hostContext,
+        idn: idn,
+        locale: const Locale('ar'),
+        exchangeCode: (grant) async {
+          exchanges.add(grant);
+          concurrentLogout = await client.logout(hostContext);
+          return const UaePassSuccess(42);
+        },
+      );
+      await tester.pumpAndSettle();
+      final view = webViews.controllers.single;
+      final params = view.requests.single.queryParameters;
+      expect(params['username'], '784000000000001');
+      expect(params['ui_locales'], 'ar');
+      expect(params['acr_values'], endsWith('mobileondevice'));
+      expect(
+        await view.navigation.navigate(appHandoff),
+        NavigationDecision.prevent,
+      );
+      final launch = Uri.parse(nativeCalls.last.$2! as String);
+      await deliverCallback(Uri.parse(launch.queryParameters['successURL']!));
+      await tester.pumpAndSettle();
+      expect(
+        view.requests.last.toString(),
+        appHandoff.queryParameters['successURL'],
+      );
+      await redirect(tester, code: 'fixture');
+      expect(exchanges.single.code, 'fixture');
+      expect(exchanges.single.redirectUri, client.configuration.redirectUri);
+      expect(concurrentLogout, isFalse);
+      expect(
+        await attempt,
+        isA<UaePassSuccess<int>>().having((r) => r.value, 'result', 42),
+      );
+      expect(nativeCalls.last, ('setCallbackScheme', null));
+    },
+  );
+
+  testWidgets(
+    'face verification rejects invalid IDN before opening and respects cancellation',
+    (tester) async {
+      await openHost(tester);
+      for (final bad in [
+        '',
+        '784-000000000001',
+        '784000000000001\n',
+        '123000000000001',
+      ]) {
+        expect(
+          await face.authorize(hostContext, idn: bad),
+          isA<UaePassFailure<UaePassAuthorizationGrant>>(),
+        );
+      }
+      expect(nativeCalls, isEmpty);
+      final attempt = face.authorize(hostContext, idn: '784000000000001');
+      await tester.pumpAndSettle();
+      final params =
+          webViews.controllers.single.requests.single.queryParameters;
+      expect(params['acr_values'], endsWith('level:low'));
+      await redirect(tester, error: 'access_denied');
+      expect(await attempt, isA<UaePassCancelled<UaePassAuthorizationGrant>>());
+    },
+  );
+
   final approval = Uri.https(
     'stg-id.uaepass.ae',
     '/trustedx-resources/esignsp/v2/ui',
