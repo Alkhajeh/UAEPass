@@ -47,7 +47,7 @@ change 'codeql flutter swift' packages/flutter/example/ios/Runner/AppDelegate.sw
 change 'codeql flutter swift' packages/flutter/pubspec.lock
 change 'codeql flutter swift' .fvmrc
 change 'artwork codeql flutter react_native simulator' shared/button-artwork/manifest.json
-change 'codeql dotnet simulator' testing/uaepass-simulator/src/server.ts
+change 'codeql dotnet node simulator' testing/uaepass-simulator/src/server.ts
 change "$all" .github/workflows/ci.yml
 change "$all" .github/scripts/changes.sh
 

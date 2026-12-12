@@ -105,7 +105,7 @@ export function createIntrospection(
     if (!presented?.trim()) return jsonError(400, 'Invalid input');
 
     const token = tokens.get(`Bearer ${presented}`);
-    if (!token || !accessTokenIsActive(token, now())) return Response.json({ active: false });
+    if (!token || token.clientId !== clientId || !accessTokenIsActive(token, now())) return Response.json({ active: false });
 
     const { profile } = token.persona;
     const sub = profile.sub ?? profile.uuid;

@@ -1,8 +1,8 @@
 # UAE PASS for Node.js
 
-An independently maintained, server-side TypeScript SDK for UAE PASS sign-in, PDF signing, and signature verification. Requires Node.js 22 or later and ES module imports.
+An independently maintained, server-side TypeScript SDK for UAE PASS sign-in, facial transaction confirmation, PDF signing, and signature verification. Requires Node.js 22 or later and ES module imports.
 
-[Sign in](#sign-in) · [Sign a PDF](#sign-a-pdf) · [Verify an existing PDF](#verify-an-existing-pdf)
+[Sign in](#sign-in) · [Face verification](#face-verification) · [Sign a PDF](#sign-a-pdf) · [Verify an existing PDF](#verify-an-existing-pdf)
 
 ## Install and configure
 
@@ -15,6 +15,7 @@ Set `environment` explicitly on each client. Use `'staging'` for testing and `'p
 | Client | Credentials | Additional configuration |
 | --- | --- | --- |
 | `createUaePassClient()` | Sign-in | `redirectUri`, where UAE PASS returns the OAuth authorization code |
+| `createUaePassFaceVerificationClient()` | Facial transaction confirmation | `redirectUri` registered for face verification |
 | `createUaePassSigningClient()` | Document signing | `finishCallbackUrl`, where UAE PASS returns when hosted signing ends, and optional `maxUploadPdfBytes` (default 10 MiB) |
 | `createUaePassSigningValidationClient()` | Long-term validation and verification | Common client configuration above |
 
@@ -42,6 +43,33 @@ Use the returned profile to link the UAE PASS user to your application account. 
 To manage the exchange and profile fetch separately, use `exchangeAuthorizationCode(code)` followed by `getUserInfo(accessToken)`. If the profile fetch fails, you can retry it with the valid token. Start a fresh authorization if the code expires or its exchange times out.
 
 If your app uses the [Flutter SDK](https://pub.dev/packages/uaepass), it returns the one-time code for your backend to exchange here. Use the same registered redirect URI.
+
+## Face verification
+
+Use [facial transaction confirmation](https://docs.uaepass.ae/facial-biometric-transactions-confirmation) after standard UAE PASS sign-in. Configure the dedicated face client ID and its exact registered redirect URI for staging or production. The SDK rejects the public sign-in client `sandbox_stage`. [Staging requires enrolled users](https://docs.uaepass.ae/facial-biometric-transactions-confirmation/steps-to-integrate).
+
+Keep the dedicated face client secret on the server.
+
+```ts
+import { createUaePassFaceVerificationClient } from '@alkhajeh/uaepass-server';
+
+const face = createUaePassFaceVerificationClient({
+  environment: 'production',
+  clientId: config.faceClientId,
+  clientSecret: config.faceClientSecret,
+  redirectUri: config.faceRedirectUri,
+});
+
+await face.verify({ code: validatedFaceCode, expectedIdn: session.verifiedIdn });
+```
+
+An invalid expected IDN raises `TypeError` before exchange. Handle `UaePassError` as for sign-in. Identity errors have operation `userinfo` and code `missing_idn`, `invalid_idn` or `identity_mismatch`.
+
+Use the IDN saved by your backend during the user's original UAE PASS sign-in. Validate the application session and bind the pending action to that user. After OAuth state validation, exchange the fresh face code once. The original login access token is unnecessary. Your application manages session expiry and any required reauthentication.
+
+The method completes without returning a profile or token. Accept only the original, unchanged action and consume its approval once. Reject cancellation, expiry and all failures. Never take the expected IDN from the incoming request or log codes, IDs, tokens or request URLs.
+
+Both IDNs must match the compact `784XXXXXXXXXXXX` or hyphenated `784-XXXX-XXXXXXX-X` format with decimal digits. The SDK compares the digits. Visitors without an IDN are unsupported. [UAE PASS recommends checking both `sub` and Emirates ID](https://docs.uaepass.ae/facial-biometric-transactions-confirmation/generic-implementation-guidelines). This method compares only IDN. Confirm this policy and fresh facial enforcement with UAE PASS for your registration. A matching profile by itself cannot prove a face check occurred.
 
 ## Sign a PDF
 
@@ -151,7 +179,7 @@ If you expect a particular signer, require the returned subject to match that id
 ## Errors and limits
 
 - The upload limit applies to the original PDF only. The SDK buffers up to **32 MiB** for the signed PDF download and **48 MiB** for the full LTV response, including Base64 and SOAP overhead. LTV and verification accept PDFs up to **36 MiB**, which covers every PDF the SDK can return from either response.
-- Handle `UaePassError` for sign-in, `UaePassSigningError` for signing, and `UaePassSigningValidationError` for validation. All three extend `UaePassBaseError`, so one `instanceof UaePassBaseError` check catches any of them. Use `code` and `operation` to distinguish a rejected signature or signer mismatch from a service timeout. Provider errors may include an HTTP `status`.
+- Handle `UaePassError` for sign-in and face verification, `UaePassSigningError` for signing, and `UaePassSigningValidationError` for validation. All three extend `UaePassBaseError`, so one `instanceof UaePassBaseError` check catches any of them. Use `code` and `operation` to distinguish a rejected signature or signer mismatch from a service timeout. Provider errors may include an HTTP `status`.
 - After a signing token is rejected, the client retries result, download, and delete requests once with a fresh token. The client sends each process creation request only once. A token acquisition failure (`operation === 'token'`) happens before the upload. If the upload itself times out (`operation === 'create'`), reconcile the attempt with UAE PASS before creating another process.
 - For resumable finalization, call `applyLongTermValidation()` and persist its output. Verify those exact bytes with `verifySignedPdf()` and check the expected signature field and signer before accepting the PDF.
 - Keep credentials and tokens on the server. Keep authorization codes, secrets, tokens, profile data, certificate subjects, and PDF bytes out of logs.

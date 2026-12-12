@@ -2,6 +2,8 @@ export { UaePassBaseError } from './errors.js';
 export type { UaePassEnvironment } from './types.js';
 
 export { createUaePassClient, UaePassError } from './auth/client.js';
+export { createUaePassFaceVerificationClient } from './auth/face-verification.js';
+export type { UaePassFaceVerificationClient } from './auth/face-verification.js';
 export type {
   UaePassClient,
   UaePassConfig,

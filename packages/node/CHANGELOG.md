@@ -1,3 +1,7 @@
+## 0.4.0
+
+- Add `createUaePassFaceVerificationClient` to exchange face verification codes and match the signed-in user’s Emirates ID.
+
 ## 0.3.1
 
 - Link the Flutter SDK from the sign-in guide and list related packages in the README.

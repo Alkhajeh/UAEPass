@@ -30,6 +30,12 @@ jobs:
       - run: npm ci
       - name: Build and test SDK
         run: npm test
+      - name: Test face verification against the local simulator
+        if: matrix.node == '22.x'
+        run: |
+          npm ci --prefix ../../testing/uaepass-simulator
+          npm run build --prefix ../../testing/uaepass-simulator
+          npm run test:simulator
       - name: Verify npm package
         if: matrix.node == '26.x'
         run: npm pack --dry-run

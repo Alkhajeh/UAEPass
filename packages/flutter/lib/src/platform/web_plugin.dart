@@ -13,6 +13,15 @@ class UaePassWebPlugin implements UaePassBrowser {
   Uri get location => Uri.parse(web.window.location.href);
 
   @override
+  Iterable<String> get sessionKeys sync* {
+    final storage = web.window.sessionStorage;
+    for (var i = 0; i < storage.length; i++) {
+      final key = storage.key(i);
+      if (key != null) yield key;
+    }
+  }
+
+  @override
   String? readSession(String key) => web.window.sessionStorage.getItem(key);
 
   @override

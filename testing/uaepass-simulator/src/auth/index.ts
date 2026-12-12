@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
-  approvalLifetimeMs, approvalPath, authorizationPath, browserPhonePath, commonAuthPath, exchangePath, identityLogoutPath, introspectionPath,
+  approvalLifetimeMs, approvalPath, authorizationPath, browserPhonePath, commonAuthPath, exchangePath, faceDecisionPath, identityLogoutPath, introspectionPath,
   loggedOutPath, loginContextPath, loginPath, logoutPath, mobileWaitingPath, nativeDecisionPath, oauthAuthorizationPath,
   oauthConsentPath, oauthErrorPath, oauthIntrospectionPath, oauthTokenPath, oauthUserInfoPath, oidcConsentPath, oidcLogoutPagePath, oidcLogoutPath,
   requestLifetimeMs, retryPath, signingLoginCancelMessage, signingLoginCancelStatus, signingLoginErrorPath, transactionStatusPath, userInfoPath,
@@ -161,6 +161,7 @@ function createIdentityServlet(setPageCookie: ReturnType<typeof createIdentityPa
 }
 
 export interface AuthenticationOptions {
+  face?: AuthConfig['face'];
   clientId: string;
   clientSecret: string;
   redirectOrigins: ReadonlyMap<string, string>;
@@ -172,7 +173,7 @@ export interface AuthenticationOptions {
 }
 
 export function createAuthentication({
-  clientId, clientSecret, redirectOrigins, logoutRedirectUris, origin, identityOrigin, now,
+  face, clientId, clientSecret, redirectOrigins, logoutRedirectUris, origin, identityOrigin, now,
   browserWaitSeconds = approvalLifetimeMs / 1000,
 }: AuthenticationOptions) {
   if (!Number.isInteger(browserWaitSeconds) || browserWaitSeconds < 1 || browserWaitSeconds * 1000 > approvalLifetimeMs) {
@@ -182,6 +183,7 @@ export function createAuthentication({
   const sessionDomain = identityOrigin === origin ? '' : '; Domain=uaepass.ae';
   const authCtx: AuthConfig & AuthState = {
     clientId, clientSecret, redirectOrigins, logoutRedirectUris, origin, identityOrigin, now, browserWaitSeconds,
+    ...(face && { face }),
     credentials: basicCredentials(clientId, clientSecret),
     sessionAttributes: `; Path=/; HttpOnly; SameSite=Lax${origin.startsWith('https:') ? '; Secure' : ''}${sessionDomain}`,
     ...createAuthState(now),
@@ -198,6 +200,7 @@ export function createAuthentication({
   const setPageCookie = createIdentityPageCookies(now);
   const identityServlet = createIdentityServlet(setPageCookie);
   const browserOrigins = new Set(redirectOrigins.values());
+  face?.redirectOrigins.forEach(origin => browserOrigins.add(origin));
   for (const callback of logoutRedirectUris) browserOrigins.add(new URL(callback).origin);
 
   const get = ['GET'];
@@ -256,6 +259,7 @@ export function createAuthentication({
       ? new Response('<!doctype html><title>Error 500</title>', { status: 500, headers: {
         'Content-Type': 'text/html;charset=UTF-8', 'Set-Cookie': identitySessionCookie('/'),
       } }) : browserLogin.transactionStatus(request, url))],
+    [faceDecisionPath, methods(['POST'], authorize.faceDecision)],
     [browserPhonePath, methods(['POST'], browserLogin.browserDecision)],
     [mobileWaitingPath, identityServlet(native.mobileWaiting, {
       page: true, vary: true, renew: (url, response) => url.searchParams.has('status') || !response.ok,

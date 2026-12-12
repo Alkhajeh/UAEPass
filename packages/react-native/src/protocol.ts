@@ -78,6 +78,7 @@ export function authorizeUrl(
   state: string,
   installed: boolean,
   locale: string,
+  username?: string,
 ) {
   const url = new URL('https://' + apiHost(config.environment) + '/idshub/authorize');
   const parameters = {
@@ -92,6 +93,7 @@ export function authorizeUrl(
       : 'urn:safelayer:tws:policies:authentication:level:low',
   };
   for (const [key, value] of Object.entries(parameters)) url.searchParams.set(key, value);
+  if (username !== undefined) url.searchParams.set('username', username);
   return url.href;
 }
 export const matchesPath = (url: URL, registered: URL) =>

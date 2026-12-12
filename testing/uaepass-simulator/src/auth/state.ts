@@ -13,7 +13,7 @@ export function createAuthState(now: () => number) {
   const exchanges = new Map<string, CodeGrant>();
   /** Authorization header value to token. */
   const tokens = new Map<string, AccessToken>();
-  /** The live token for each persona and scope. */
+  /** The live token for each persona, client and scope. */
   const activeTokens = new WeakMap<Persona, Map<string, AccessToken>>();
   const browserSessions = new Map<string, BrowserSession>();
 

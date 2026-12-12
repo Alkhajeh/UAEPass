@@ -1,6 +1,6 @@
 # UAE PASS for Flutter
 
-An independently maintained Flutter plugin for UAE PASS sign-in and PDF signing approval on Android, iOS, and Flutter Web, with the official English and Arabic buttons.
+An independently maintained Flutter plugin for UAE PASS sign-in, facial transaction confirmation and PDF signing approval on Android, iOS, and Flutter Web, with the official English and Arabic buttons.
 
 The app starts UAE PASS authorization and receives a one-time code. Your backend exchanges that code, applies your account rules, and returns an app session. For signing, your backend starts the request and verifies the signed PDF, and the app opens the UAE PASS approval.
 
@@ -27,7 +27,7 @@ Widget buildSignInButton() => UaePassSignInButton(
 );
 ```
 
-[Android and iOS sign-in](#android-and-ios-quick-start) · [Web sign-in](#flutter-web-quick-start) · [Sign a PDF](#document-signing) · [Button options](#button-options)
+[Android and iOS sign-in](#android-and-ios-quick-start) · [Web sign-in](#flutter-web-quick-start) · [Face verification](#face-verification) · [Sign a PDF](#document-signing) · [Button options](#button-options)
 
 ## Requirements
 
@@ -206,6 +206,40 @@ Use your app's `showSignInFailure` handler to display errors when the browser ca
 The SDK stores one-time authorization state in the current tab, validates and consumes it after the redirect, and removes the provider parameters from the URL before calling `exchangeCode`. The future resolves to `null` on a regular page load. Use `completeAuthorization()` instead when your app handles the grant directly. UAE PASS advises exchanging the code within 10 seconds. [Authorization code guide](https://docs.uaepass.ae/feature-guides/authentication/web-application/1.-obtaining-the-oauth2-access-code) · [Token API](https://docs.uaepass.ae/feature-guides/authentication/web-application/2.-obtaining-the-access-token) · [Exchange timing](https://docs.uaepass.ae/faq/common-integration-issues)
 
 For programmatic sign-in, call `webClient.startAuthorization(locale: locale)`. The button uses the app locale and exposes `onStart` for the navigation result. Handle the authorization result when Flutter starts again. When the user signs out, invalidate the app session and navigate the current tab to `webClient.logoutUri(redirectUri: returnUri)` with a return URL on the app's origin. [Web logout guide](https://docs.uaepass.ae/feature-guides/authentication/web-application/4.-web-single-sign-on-sso-and-logout-user-session-from-uae-pass)
+
+## Face verification
+
+Use [facial transaction confirmation](https://docs.uaepass.ae/facial-biometric-transactions-confirmation) after standard UAE PASS sign-in. Configure the dedicated face client ID and its exact registered redirect URI for staging or production. The SDK rejects the public sign-in client `sandbox_stage`. [Staging requires enrolled users](https://docs.uaepass.ae/facial-biometric-transactions-confirmation/steps-to-integrate).
+
+On Android and iOS, use the same callback scheme and platform setup as sign-in.
+
+```dart
+final face = UaePassFaceVerificationClient(
+  UaePassConfiguration(
+    environment: UaePassEnvironment.production,
+    clientId: faceClientId,
+    redirectUri: faceRedirectUri,
+    callbackScheme: 'com.example.yourapp',
+  ),
+);
+final result = await face.verify(
+  context,
+  idn: signedInIdn,
+  exchangeCode: verifyOnBackend,
+);
+```
+
+For manual exchange, call `face.authorize(context, idn: signedInIdn)` to obtain the one-time grant.
+
+On Flutter Web, construct `UaePassWebFaceVerificationClient` with a `UaePassWebConfiguration` for the face registration. Call `face.startAuthorization(idn: signedInIdn, locale: locale)` on the user's action. A successful start means navigation was requested. On return, call `face.completeVerification(exchangeCode: verifyOnBackend)` once at startup, before routing. Use `completeAuthorization()` for manual exchange. Both completion methods return `null` on ordinary loads. The SDK stores face state separately from sign-in and keeps the IDN out of session storage.
+
+If sign-in and face verification share a callback path, call the other client's completion method when the first returns `null`. A pending request must match the returned state and registered callback, including any fixed query parameters. A mismatched return fails and the SDK clears the OAuth parameters from the URL.
+
+Supply the signed-in user's verified Emirates ID in compact or hyphenated form. The SDK sends the 15 digits as `username`. Keep authorization URLs out of logs and analytics. Accounts without an Emirates ID, including visitors, are unsupported.
+
+Implement `verifyOnBackend` with the same callback signature as sign-in. Send the grant's code promptly to your authenticated backend. Return success only after the backend verifies the code with the dedicated credentials and matches the IDN from its own records. UAE PASS enforces the facial challenge through the registration. The app cannot infer it from a code alone.
+
+Handle cancellation and failure as you would for sign-in. An invalid IDN returns `authorizationFailed` before navigation. Stop the action on any unsuccessful result and never fall back to ordinary login for confirmation.
 
 ## Document signing
 

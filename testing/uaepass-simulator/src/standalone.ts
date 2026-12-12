@@ -3,10 +3,10 @@ import { once } from 'node:events';
 import { createServer, type IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import {
-  type AuthRegistration, createUaePassSimulator, type SigningRegistration, type SimulatorRequest, type UaePassSimulator,
+  type AuthRegistration, type FaceRegistration, createUaePassSimulator, type SigningRegistration, type SimulatorRequest, type UaePassSimulator,
 } from './index.js';
 import type { QualifiedApprovalOutcome } from './types.js';
-import { authCallback, createPlayground, playgroundPath, signingCallback } from './playground/playground.js';
+import { authCallback, createPlayground, faceCallback, playgroundPath, signingCallback } from './playground/playground.js';
 import { handlesRegisteredAppOrigin } from './auth/index.js';
 import defaultRegistration from '../registration.example.json' with { type: 'json' };
 
@@ -37,6 +37,7 @@ async function readBody(request: IncomingMessage): Promise<Buffer | undefined | 
 
 export interface Registration {
   auth: AuthRegistration;
+  faceVerification?: FaceRegistration;
   signing: SigningRegistration;
 }
 
@@ -77,6 +78,10 @@ export async function startStandalone(
   const registeredAppOrigins = new Set(
     [appRegistration.auth.redirectUri, appRegistration.auth.logoutRedirectUri].map(callback => new URL(callback).origin),
   );
+
+  if (appRegistration.faceVerification) {
+    registeredAppOrigins.add(new URL(appRegistration.faceVerification.redirectUri).origin);
+  }
 
   // Set once the server is listening and its port is known.
   let origin!: string;
@@ -138,6 +143,7 @@ export async function startStandalone(
     redirectUri: origin + authCallback,
     logoutRedirectUri: origin + playgroundPath,
   };
+  const face = appRegistration.faceVerification && { ...appRegistration.faceVerification, redirectUri: origin + faceCallback };
   const signing: SigningRegistration = {
     ...appRegistration.signing,
     finishCallbackUrl: origin + signingCallback,
@@ -147,12 +153,13 @@ export async function startStandalone(
       origin,
       ...appRegistration,
       additionalCallbacks: {
+        ...(face && { faceVerification: [face.redirectUri] }),
         signIn: [auth.redirectUri], logout: [auth.logoutRedirectUri], signing: [signing.finishCallbackUrl],
       },
       ...(recordRequests && { onRequest: (request: SimulatorRequest) => requests.push(request) }),
       ...(qualifiedApprovalOutcome !== undefined && { qualifiedApprovalOutcome: qualifiedApprovalOutcome as QualifiedApprovalOutcome }),
     });
-    playground = createPlayground({ origin, auth, signing, simulator, appCallbacks: appRegistration });
+    playground = createPlayground({ origin, auth, face, signing, simulator, appCallbacks: appRegistration });
   } catch (error) {
     await close();
     throw error;

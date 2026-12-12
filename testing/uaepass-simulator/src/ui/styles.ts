@@ -122,7 +122,7 @@ export const registrationStyle = `
   .registration-action { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .55rem 1rem;
     border-radius: .6rem; background: var(--green); color: white; font-weight: 650; text-decoration: none; }
   .registration-action:hover { background: #005743; }
-  .registration-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .registration-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; }
   .registration-card { padding: clamp(.875rem, 2.6vw, 1.4rem); border: 1px solid var(--line);
     border-radius: .9rem; background: #f8faf9; }
   .registration-card h2 { margin: 0 0 1rem; padding-bottom: .75rem; border-bottom: 1px solid var(--line);

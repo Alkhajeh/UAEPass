@@ -34,6 +34,7 @@ export const loginContextPath = '/logincontext';
 export const transactionStatusPath = '/auth/trx/status';
 
 // Simulator-only controls
+export const faceDecisionPath = '/_simulator/face-verification';
 export const browserPhonePath = '/_simulator/browser-approval';
 export const nativeDecisionPath = '/_simulator/native-approval';
 

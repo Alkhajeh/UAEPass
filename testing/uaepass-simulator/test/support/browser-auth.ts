@@ -13,7 +13,7 @@ export interface BrowserWaitingRoutes {
 const commonAuthPath = '/commonauth';
 const phonePath = '/_simulator/browser-approval';
 
-function hiddenInputs(markup: string): Record<string, string> {
+export function hiddenInputs(markup: string): Record<string, string> {
   return Object.fromEntries([...markup.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)">/g)]
     .map(([, name, value]) => [name, value]));
 }

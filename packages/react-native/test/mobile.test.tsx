@@ -1,7 +1,7 @@
 import React from 'react';
 import * as artwork from '../src/buttonArtwork';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { UaePassClient, UaePassSigningClient } from '../src/client';
+import { UaePassClient, UaePassFaceVerificationClient, UaePassSigningClient } from '../src/client';
 import {
   UaePassButtonArtwork,
   UaePassSignInButton,
@@ -29,6 +29,7 @@ const input = {
 let active: Session | null;
 let detach: () => void;
 beforeEach(() => {
+  jest.mocked(isInstalled).mockClear();
   active = null;
   detach = attach((next) => {
     active = next;
@@ -43,6 +44,74 @@ function finishGrant() {
   const s = active!;
   s.end(s.onRedirect(new URL(config.redirectUri + '?code=synthetic&state=' + s.state)));
 }
+const face = new UaePassFaceVerificationClient({ ...config, clientId: 'dedicated-face' });
+const idn = '784-0000-0000000-1';
+
+test('face verification reuses the grant and exclusive exchange, with IDN only on face requests', async () => {
+  const exchangeCode = jest.fn(async () => {
+    expect(await client.authorize()).toEqual({ type: 'failure', reason: 'alreadyInProgress' });
+    return { type: 'success', value: true } as const;
+  });
+  const verifying = face.verify({ idn, locale: 'ar', exchangeCode });
+  await flush();
+  const { initial, state } = active!;
+  const params = new URL(initial).searchParams;
+  expect(params.get('client_id')).toBe('dedicated-face');
+  expect(params.get('ui_locales')).toBe('ar');
+  expect(params.getAll('username')).toEqual(['784000000000001']);
+  expect(params.get('acr_values')).toContain('mobileondevice');
+  finishGrant();
+  expect(await verifying).toEqual({ type: 'success', value: true });
+  expect(exchangeCode).toHaveBeenCalledWith({ code: 'synthetic', redirectUri: config.redirectUri });
+  expect(exchangeCode).toHaveBeenCalledTimes(1);
+  const login = client.authorize();
+  await flush();
+  expect(active!.state).not.toBe(state);
+  expect(new URL(active!.initial).searchParams.has('username')).toBe(false);
+  active!.end(null);
+  await login;
+});
+
+test('face requests reject invalid IDNs and the ordinary sandbox registration before presentation', async () => {
+  expect(() => new UaePassFaceVerificationClient({ ...config, clientId: 'sandbox_stage' })).toThrow(
+    TypeError,
+  );
+  for (const invalid of ['', '123000000000001', '784000000000001\n', '784-000000000001']) {
+    expect(await face.authorize({ idn: invalid })).toEqual({
+      type: 'failure',
+      reason: 'authorizationFailed',
+    });
+  }
+  expect(isInstalled).not.toHaveBeenCalled();
+});
+
+test('face verification respects cancellation, callback state and exchange failure', async () => {
+  const exchangeCode = jest.fn(async () => {
+    throw new Error('private');
+  });
+  const web = new UaePassFaceVerificationClient({ ...config, environment: 'production' });
+  jest.mocked(isInstalled).mockResolvedValueOnce(false);
+  const grant = web.authorize({ idn: '784000000000001', locale: 'en' });
+  await flush();
+  expect(new URL(active!.initial).origin).toBe('https://id.uaepass.ae');
+  expect(new URL(active!.initial).searchParams.get('acr_values')).toContain('level:low');
+  finishGrant();
+  expect(await grant).toMatchObject({ type: 'success', value: { code: 'synthetic' } });
+  const invalid = face.verify({ idn, exchangeCode });
+  await flush();
+  active!.end(active!.onRedirect(new URL(config.redirectUri + '?code=synthetic&state=wrong')));
+  expect(await invalid).toEqual({ type: 'failure', reason: 'authorizationFailed' });
+  const controller = new AbortController();
+  const cancelled = face.verify({ idn, exchangeCode, signal: controller.signal });
+  await flush();
+  controller.abort();
+  expect(await cancelled).toEqual({ type: 'cancelled' });
+  expect(exchangeCode).not.toHaveBeenCalled();
+  const error = face.verify({ idn, exchangeCode });
+  await flush();
+  finishGrant();
+  expect(await error).toEqual({ type: 'failure', reason: 'exchangeFailed' });
+});
 test('sign-in exchanges once and holds the busy guard while the host establishes a session', async () => {
   let done!: () => void;
   const barrier = new Promise<void>((resolve) => {

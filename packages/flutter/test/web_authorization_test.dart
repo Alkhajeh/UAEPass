@@ -15,6 +15,9 @@ class _Browser implements UaePassBrowser {
   final session = <String, String>{};
 
   @override
+  Iterable<String> get sessionKeys => session.keys;
+
+  @override
   void navigate(Uri uri) {
     if (!allowNavigation) throw StateError('Navigation refused');
     destination = uri;
@@ -56,6 +59,169 @@ void main() {
   }
 
   Uri callback(String query) => redirect.replace(query: 'channel=web&$query');
+
+  const idn = '784-0000-0000000-1';
+  final face = UaePassWebFaceVerificationClient(config);
+
+  test(
+    'login and face returns sharing a path stay separate across reloads',
+    () async {
+      final loginState = Uri.encodeQueryComponent(start());
+      expect(
+        browser.destination!.queryParameters.containsKey('username'),
+        isFalse,
+      );
+      expect(
+        face.startAuthorization(idn: idn, locale: const Locale('ar')),
+        isA<UaePassSuccess<void>>(),
+      );
+      final params = browser.destination!.queryParameters;
+      expect(params['client_id'], config.clientId);
+      expect(params['username'], '784000000000001');
+      expect(params['ui_locales'], 'ar');
+      expect(browser.session, hasLength(2));
+      expect(browser.session.toString(), isNot(contains('784000000000001')));
+      final state = Uri.encodeQueryComponent(params['state']!);
+      expect(state, isNot(loginState));
+      final resumed = UaePassWebFaceVerificationClient(config);
+      browser.location = callback('code=login&state=$loginState');
+      expect(resumed.completeAuthorization(), isNull);
+      expect(
+        client.completeAuthorization(),
+        isA<UaePassSuccess<UaePassAuthorizationGrant>>(),
+      );
+      final response = callback('code=face&state=$state');
+      browser.location = response;
+      expect(client.completeAuthorization(), isNull);
+      final result = await resumed.completeVerification(
+        exchangeCode: (grant) async {
+          expect(grant.code, 'face');
+          expect(browser.session, isEmpty);
+          expect(browser.location, redirect);
+          return const UaePassSuccess(true);
+        },
+      );
+      expect(result, isA<UaePassSuccess<bool>>());
+      browser.location = response;
+      expect(
+        resumed.completeAuthorization(),
+        isA<UaePassFailure<UaePassAuthorizationGrant>>(),
+      );
+    },
+  );
+
+  test('a state from a different callback cannot leave a code in the URL', () {
+    final faceRedirect = redirect.resolve('/face');
+    final separateFace = UaePassWebFaceVerificationClient(
+      UaePassWebConfiguration(
+        environment: config.environment,
+        clientId: 'fixture-face-client',
+        redirectUri: faceRedirect,
+      ),
+    );
+    final loginState = Uri.encodeQueryComponent(start());
+    separateFace.startAuthorization(idn: idn);
+    final faceState = Uri.encodeQueryComponent(
+      browser.destination!.queryParameters['state']!,
+    );
+    browser.location = faceRedirect.replace(
+      query: 'code=login&state=$loginState',
+    );
+    expect(client.completeAuthorization(), isNull);
+    expect(
+      separateFace.completeAuthorization(),
+      isA<UaePassFailure<UaePassAuthorizationGrant>>(),
+    );
+    expect(browser.location, faceRedirect);
+    browser.location = callback('code=face&state=$faceState');
+    expect(separateFace.completeAuthorization(), isNull);
+    expect(
+      client.completeAuthorization(),
+      isA<UaePassFailure<UaePassAuthorizationGrant>>(),
+    );
+    expect(browser.location, redirect);
+    expect(browser.session, hasLength(2));
+  });
+
+  test('a superseded shared callback is rejected and cleared', () {
+    final stale = Uri.encodeQueryComponent(start());
+    final current = Uri.encodeQueryComponent(start());
+    browser.location = callback('code=old&state=$stale');
+    expect(
+      face.completeAuthorization(),
+      isA<UaePassFailure<UaePassAuthorizationGrant>>(),
+    );
+    expect(browser.location, redirect);
+    browser.location = callback('code=current&state=$current');
+    expect(face.completeAuthorization(), isNull);
+    expect(
+      client.completeAuthorization(),
+      isA<UaePassSuccess<UaePassAuthorizationGrant>>(),
+    );
+  });
+
+  test('a shared callback must match the pending registration query', () {
+    final other = UaePassWebFaceVerificationClient(
+      UaePassWebConfiguration(
+        environment: config.environment,
+        clientId: 'fixture-face-client',
+        redirectUri: redirect.replace(query: 'channel=face'),
+      ),
+    );
+    other.startAuthorization(idn: idn);
+    final state = Uri.encodeQueryComponent(
+      browser.destination!.queryParameters['state']!,
+    );
+    browser.location = callback('code=wrong&state=$state');
+    expect(
+      client.completeAuthorization(),
+      isA<UaePassFailure<UaePassAuthorizationGrant>>(),
+    );
+    expect(browser.location, redirect);
+    browser.location = redirect.replace(
+      query: 'channel=face&code=ok&state=$state',
+    );
+    expect(client.completeAuthorization(), isNull);
+    expect(
+      other.completeAuthorization(),
+      isA<UaePassSuccess<UaePassAuthorizationGrant>>(),
+    );
+    expect(browser.session, isEmpty);
+  });
+
+  test('face verification validates registration, IDN, and callback state', () {
+    expect(
+      () => UaePassWebFaceVerificationClient(
+        UaePassWebConfiguration(
+          environment: UaePassEnvironment.staging,
+          clientId: 'sandbox_stage',
+          redirectUri: redirect,
+        ),
+      ),
+      throwsArgumentError,
+    );
+    expect(face.startAuthorization(idn: ''), isA<UaePassFailure<void>>());
+    expect(browser.destination, isNull);
+    face.startAuthorization(idn: idn);
+    final state = Uri.encodeQueryComponent(
+      browser.destination!.queryParameters['state']!,
+    );
+    for (final wrong in ['unrelated', '${state}wrong', '$state&state=$state']) {
+      browser.location = callback('code=fixture&state=$wrong');
+      expect(
+        face.completeAuthorization(),
+        isA<UaePassFailure<UaePassAuthorizationGrant>>(),
+      );
+      expect(browser.location, redirect);
+      expect(browser.session, hasLength(1));
+    }
+    browser.location = callback('error=access_denied&state=$state');
+    expect(
+      face.completeAuthorization(),
+      isA<UaePassCancelled<UaePassAuthorizationGrant>>(),
+    );
+    expect(browser.session, isEmpty);
+  });
 
   test('resumes web staging from an HTTP localhost callback', () async {
     final loopback = Uri.parse('http://localhost:8000');

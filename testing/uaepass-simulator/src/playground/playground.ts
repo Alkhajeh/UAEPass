@@ -5,14 +5,15 @@ import { lookup, mediaType, redirect, singleValue } from '../shared/http.js';
 import { createRouter } from '../shared/router.js';
 import { html, joinHtml, noHtml } from '../ui/html.js';
 import { page } from '../ui/page.js';
-import type { AuthRegistration, SigningRegistration, UaePassSimulator } from '../index.js';
+import type { AuthRegistration, FaceRegistration, SigningRegistration, UaePassSimulator } from '../index.js';
 import type { Persona, Profile, SigningLevel } from '../types.js';
 import { createPlaygroundClient, type StartedSigning } from './client.js';
 
-// A small relying-party app on the standalone origin that exercises sign-in and signing end to end.
+// A small relying-party app on the standalone origin that exercises sign-in, face verification and signing end to end.
 
 export const playgroundPath = '/playground';
 export const authCallback = `${playgroundPath}/auth/callback`;
+export const faceCallback = `${playgroundPath}/face/callback`;
 export const signingCallback = `${playgroundPath}/signing/finish`;
 const cookieName = 'uaepass_playground';
 const levels: Record<SigningLevel, string> = { qualified: 'Qualified', advanced: 'Advanced' };
@@ -32,7 +33,7 @@ type JobStage = PlaygroundJob['status'];
 /** A browser that is signing in, or one that has signed in. */
 type PlaygroundSession =
   | { state?: string; profile?: undefined; persona?: undefined; job?: undefined }
-  | { state?: undefined; profile: Profile; persona: Persona; job?: PlaygroundJob };
+  | { state?: undefined; profile: Profile; persona: Persona; faceState?: string; faceResult?: string; job?: PlaygroundJob };
 
 type PlaygroundHandler = (
   request: Request, url: URL, session: PlaygroundSession | undefined, id: string | undefined,
@@ -41,9 +42,11 @@ type PlaygroundHandler = (
 export interface PlaygroundOptions {
   origin: string;
   auth: AuthRegistration;
+  face: FaceRegistration | undefined;
   signing: SigningRegistration;
   simulator: Pick<UaePassSimulator, 'handle'>;
   appCallbacks: {
+    faceVerification?: Pick<FaceRegistration, 'redirectUri'>;
     auth: Pick<AuthRegistration, 'redirectUri' | 'logoutRedirectUri'>;
     signing: Pick<SigningRegistration, 'finishCallbackUrl'>;
   };
@@ -68,7 +71,7 @@ function pdfResponse(pdf: Buffer, disposition: string) {
   } });
 }
 
-export function createPlayground({ origin, auth, signing, simulator, appCallbacks }: PlaygroundOptions) {
+export function createPlayground({ origin, auth, face, signing, simulator, appCallbacks }: PlaygroundOptions) {
   const client = createPlaygroundClient({ origin, auth, signing, simulator });
   const sessions = new Map<string, PlaygroundSession>();
   const home = (sessionCookie?: string) => redirect(origin + playgroundPath, {}, sessionCookie);
@@ -89,6 +92,14 @@ export function createPlayground({ origin, auth, signing, simulator, appCallback
       <dt>Logout callback</dt><dd><code>${appCallbacks.auth.logoutRedirectUri}</code></dd>
     </dl>
   </section>
+  ${face && appCallbacks.faceVerification ? html`<section class="registration-card" aria-labelledby="face-registration">
+    <h2 id="face-registration">Face verification</h2>
+    <dl>
+      <dt>Client ID</dt><dd><code>${face.clientId}</code></dd>
+      <dt>Client secret</dt><dd><code>${face.clientSecret}</code></dd>
+      <dt>Face callback</dt><dd><code>${appCallbacks.faceVerification.redirectUri}</code></dd>
+    </dl>
+  </section>` : noHtml}
   <section class="registration-card" aria-labelledby="signing-registration">
     <h2 id="signing-registration">Signing</h2>
     <dl>
@@ -119,7 +130,13 @@ export function createPlayground({ origin, auth, signing, simulator, appCallback
     const download = job?.status === 'finished'
       ? html`<p><a href="/playground/download.pdf">Download the simulated PDF</a></p>` : noHtml;
     const name = profile.fullnameEN ?? `${profile.firstnameEN} ${profile.lastnameEN}`;
-    return page('Document signing', html`<p>Signed in as <strong>${name}</strong> (${persona.label}).</p>
+    const verification = face ? html`<h2>Face verification</h2>
+${session.faceResult ? message(session.faceResult) : noHtml}
+${profile.idn ? html`<form class="actions" method="post" action="/playground/face"><button>Verify face</button></form>`
+    : html`<p>Choose a synthetic account with an Emirates ID to verify a face.</p>`}` : noHtml;
+    return page('Playground', html`<p>Signed in as <strong>${name}</strong> (${persona.label}).</p>
+${verification}
+<h2>Document signing</h2>
 ${job ? message(jobMessages[job.status]) : noHtml}${resume}${download}${busy ? noHtml : signing}
 <form class="actions" method="post" action="/playground/sign-out"><button>Sign out</button></form>`);
   };
@@ -156,6 +173,30 @@ ${job ? message(jobMessages[job.status]) : noHtml}${resume}${download}${busy ? n
       if (lookup(sessions, id) !== session) return home();
       return startSignIn(id, 'failed');
     }
+  };
+
+  const verifyFace: PlaygroundHandler = (_request, _url, session) => {
+    if (!face || !session?.profile?.idn) return new Response(null, { status: 403 });
+    session.faceState = randomUUID();
+    delete session.faceResult;
+    return redirect(client.authorize(session.faceState, face, session.profile.idn));
+  };
+
+  const finishFace: PlaygroundHandler = async (_request, url, session) => {
+    const params = url.searchParams;
+    if (!face || !session?.profile?.idn || !session.faceState || singleValue(params, 'state') !== session.faceState) {
+      return new Response('Face verification could not be correlated.', { status: 400 });
+    }
+    delete session.faceState;
+    const code = singleValue(params, 'code');
+    session.faceResult = 'Face verification failed.';
+    if (!params.has('code') && singleValue(params, 'error') === 'access_denied') {
+      session.faceResult = 'Face verification was canceled.';
+    } else if (code && !params.has('error')) {
+      const profile = await client.exchange(code, face).catch(() => undefined);
+      if (profile?.idn === session.profile.idn) session.faceResult = 'Face verification succeeded.';
+    }
+    return home();
   };
 
   const sign: PlaygroundHandler = async (request, _url, session, id) => {
@@ -211,6 +252,8 @@ ${job ? message(jobMessages[job.status]) : noHtml}${resume}${download}${busy ? n
     [`GET ${playgroundPath}`, showHome],
     [`GET ${authCallback}`, finishSignIn],
     ['GET /playground/sample.pdf', () => pdfResponse(client.sample, 'inline')],
+    ['POST /playground/face', verifyFace],
+    [`GET ${faceCallback}`, finishFace],
     ['POST /playground/sign', sign],
     [`GET ${signingCallback}`, finishSigning],
     ['GET /playground/download.pdf', (_request, _url, session) => session?.job?.status === 'finished'

@@ -1,7 +1,7 @@
 {
   "name": "@alkhajeh/uaepass-react-native",
-  "version": "0.1.1",
-  "description": "UAE PASS sign-in, signing approval and branded buttons for React Native on Android and iOS.",
+  "version": "0.2.0",
+  "description": "UAE PASS sign-in, face verification, signing approval and branded buttons for React Native on Android and iOS.",
   "license": "MIT",
   "repository": {
     "type": "git",

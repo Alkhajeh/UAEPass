@@ -1,3 +1,7 @@
+## 0.2.0
+
+- Add `UaePassFaceVerificationClient` for facial transaction confirmation on Android and iOS.
+
 ## 0.1.1
 
 - Document separate Expo and bare React Native setup paths and the shared sign-in and signing flows.

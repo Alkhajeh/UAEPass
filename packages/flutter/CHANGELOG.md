@@ -1,3 +1,8 @@
+## 0.4.0
+
+- Add face verification for Android, iOS and web using a dedicated UAE PASS registration and a backend exchange callback.
+- Clear unclaimed OAuth callbacks on web while preserving valid returns when sign-in and face verification share a path.
+
 ## 0.3.3
 
 - Lower the minimum supported Flutter version from 3.50.1 to 3.50.0.

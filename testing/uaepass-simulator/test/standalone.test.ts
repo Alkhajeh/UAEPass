@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { request } from 'node:http';
 import { type TestContext, test } from 'node:test';
+import { localBrowser } from './support/sdk-browser.js';
 import { simulatedPdf } from '../src/shared/pdf.js';
 import { type Registration, startStandalone } from '../src/standalone.js';
 import { submitAdvancedPhone, submitQualifiedPassword } from './support/signing-consent.js';
 import { acceptSigningReview, openSigningReview } from './support/signing-review.js';
-import { browserSignInFields, readBrowserWaiting, submitBrowserDecision } from './support/browser-auth.js';
+import { browserSignInFields, hiddenInputs, readBrowserWaiting, submitBrowserDecision } from './support/browser-auth.js';
 import { soapRequest } from './support/signing-soap.js';
 import { readSoapXml, xmlChild } from '../src/shared/soap-xml.js';
 import { soapShapes, staging } from './support/fixtures.js';
@@ -33,30 +34,7 @@ const defaultAppRegistration: Registration = {
 async function openPlayground(t: TestContext, registration?: Registration) {
   const server = await startStandalone({ port: 0, registration, recordRequests: true });
   t.after(server.close);
-  const cookies = new Map();
-
-  async function send(path: string | URL, fields?: Record<string, string>) {
-    const url = new URL(path, server.origin);
-    assert.equal(url.origin, server.origin);
-    const headers = new Headers();
-    if (cookies.size > 0) headers.set('Cookie', [...cookies.values()].join('; '));
-    if (fields) headers.set('Origin', server.origin);
-    const response = await fetch(url, {
-      method: fields ? 'POST' : 'GET',
-      headers,
-      ...(fields && { body: new URLSearchParams(fields) }),
-      redirect: 'manual',
-    });
-    for (const cookie of response.headers.getSetCookie()) {
-      const pair = cookie.split(';', 1)[0] ?? '';
-      const name = pair.split('=', 1)[0] ?? '';
-      if (/; Max-Age=0\b/i.test(cookie)) cookies.delete(name);
-      else cookies.set(name, pair);
-    }
-    return response;
-  }
-
-  return { ...server, cookies, send };
+  return { ...server, ...localBrowser(server.origin) };
 }
 
 type Playground = Awaited<ReturnType<typeof openPlayground>>;
@@ -118,6 +96,49 @@ async function signedIn(playground: Playground, persona: string, startUrl?: URL)
   const home = location(await playground.send(callback), '/playground');
   return (await playground.send(home)).text();
 }
+
+test('playground face decisions preserve the signed-in account and a pending signing request', async t => {
+  const playground = await openPlayground(t);
+  const { send, cookies } = playground;
+  assert.match(await (await send('/')).text(), /localhost:8910\/face\/returned/);
+  assert.match(await signedIn(playground, 'sop2'), /Verify face/);
+  const session = cookies.get('uaepass_playground');
+  const providerSession = cookies.get('uaepass_simulator_session');
+  await startSigning(playground, 'advanced');
+  for (const [decision, result] of [
+    ['approve', 'succeeded'], ['fail', 'failed'], ['cancel', 'was canceled'], ['other', 'failed'],
+  ] as const) {
+    const start = location(await send('/playground/face', {}), '/idshub/authorize');
+    assert.ok(start.searchParams.get('username') === '784190000000002');
+    if (decision === 'other') start.searchParams.set('username', '784190000000003');
+    const identity = location(await send(start), '/oauth2/authorize', 302);
+    const phone = await send(identity);
+    assert.equal(phone.status, 200);
+    const form = hiddenInputs(await phone.text());
+    const response = await send('/_simulator/face-verification', {
+      ...form, decision: decision === 'other' ? 'approve' : decision,
+    });
+    const callback = location(response, '/playground/face/callback', 302);
+    assert.equal((await send('/playground/face/callback?state=stale')).status, 400);
+    const home = location(await send(callback), '/playground');
+    assert.equal((await send(callback)).status, 400);
+    const content = await (await send(home)).text();
+    assert.ok(content.includes(`Face verification ${result}.`));
+    assert.match(content, /SOP2 Advanced/);
+    assert.match(content, /Return to signing approval/);
+    assert.ok(cookies.get('uaepass_playground') === session);
+    assert.ok(cookies.get('uaepass_simulator_session') === providerSession);
+  }
+});
+
+test('playground only offers face verification with a face client and an IDN', async t => {
+  const legacy = await openPlayground(t, defaultAppRegistration);
+  assert.doesNotMatch(await signedIn(legacy, 'sop3'), /Verify face/);
+  assert.equal((await legacy.send('/playground/face', {})).status, 403);
+  const basic = await openPlayground(t);
+  assert.doesNotMatch(await signedIn(basic, 'sop1'), /Verify face/);
+  assert.equal((await basic.send('/playground/face', {})).status, 403);
+});
 
 async function startSigning(playground: Playground, level: string) {
   const approval = location(await playground.send('/playground/sign', { level }), '/trustedx-resources/esignsp/v2/ui');

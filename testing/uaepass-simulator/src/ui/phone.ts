@@ -4,12 +4,13 @@ import { fingerprintMark } from './page.js';
 /** The simulated UAE PASS phone that stands in for the user's device approval. */
 export interface PhoneOptions {
   formAction?: string;
+  face?: boolean;
   requireAgreement?: boolean;
   language?: string;
 }
 
 export function simulatedPhone(title: string, description: string, approveValue = 'approve', {
-  formAction, requireAgreement, language = 'en',
+  formAction, face, requireAgreement, language = 'en',
 }: PhoneOptions = {}): SafeHtml {
   const arabic = language === 'ar';
   const action = formAction ? html` formaction="${formAction}"` : noHtml;
@@ -27,7 +28,9 @@ export function simulatedPhone(title: string, description: string, approveValue 
         ${agreement}
         <div class="actions">
           <button name="decision" value="${approveValue}"${action}>${arabic ? 'موافقة' : 'Approve'}</button>
-          <button class="secondary" name="decision" value="decline"${action} formnovalidate>${arabic ? 'رفض' : 'Decline'}</button>
+          ${face ? html`<button class="secondary" name="decision" value="fail">${arabic ? 'فشل' : 'Fail'}</button>
+          <button class="secondary" name="decision" value="cancel">${arabic ? 'إلغاء' : 'Cancel'}</button>`
+            : html`<button class="secondary" name="decision" value="decline"${action} formnovalidate>${arabic ? 'رفض' : 'Decline'}</button>`}
         </div>
       </div>
     </div>
