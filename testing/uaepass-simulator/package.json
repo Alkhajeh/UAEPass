@@ -14,7 +14,7 @@
     "traffic:compare": "npm run build && node dist/tools/traffic/run.js compare"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
+    "@types/node": "^22.20.8",
     "typescript": "^7.0.2"
   }
 }
