@@ -1,3 +1,7 @@
+## Unreleased
+
+- Add React Native 0.89.1 support alongside 0.88.1 and update the Expo example to SDK 59 beta.
+
 ## 0.2.0
 
 - Add `UaePassFaceVerificationClient` for facial transaction confirmation on Android and iOS.

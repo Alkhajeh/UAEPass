@@ -26,7 +26,7 @@ export function SignInApp({ client, onResult }: {
 
 ## Requirements
 
-- The SDK supports React `>=19.3.0 <20` and React Native `^0.88.1`. The bare app targets Android API 24+ and iOS 15.1+. The Expo SDK 58 example uses React Native 0.88.2 and targets iOS 16.4+.
+- The SDK supports React `>=19.3.0 <20` and React Native `^0.88.1 || ^0.89.1`. The bare app targets Android API 24+ and iOS 15.1+. The Expo SDK 59 beta example uses React Native 0.89.1 and targets iOS 16.4+.
 - A UAE PASS mobile client ID and the exact **HTTPS redirect URI** registered for that client. Use the same URI and UAE PASS environment in the app and backend.
 - A separate **callback scheme** to reopen your app during handoff from the installed UAE PASS app. Choose a unique lowercase scheme based on your app ID. The examples use `ae.example.myapp`. Use the same scheme in your native setup and client configuration.
 

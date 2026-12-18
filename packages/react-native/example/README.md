@@ -4,6 +4,10 @@ This Expo development build uses the local React Native SDK on iOS and Android. 
 
 ## Run the demo
 
+The demo uses the [Expo SDK 59 beta](https://expo.dev/changelog/sdk-59-beta) with React Native 0.89.1. For an existing checkout, regenerate the demo’s native projects with `npx expo prebuild --clean` from the example directory after installing dependencies. Save any manual edits to the generated Android and iOS directories first.
+
+On iOS the demo builds only `expo-dev-menu` from source as a workaround for [Expo issue #55774](https://github.com/expo/expo/issues/55774). Remove the `buildFromSource` entry in `package.json` once the precompiled module installs successfully.
+
 Use Node.js 24.3+ on the 24.x line (as in CI), npm, and the iOS or Android native development tools. Start in the repository root.
 
 ```sh
