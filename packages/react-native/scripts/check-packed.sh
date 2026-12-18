@@ -18,7 +18,7 @@ JS
 cd "$scratch"
 npx --yes @react-native-community/cli@21.0.0 init UaePassBare --version 0.88.1 --skip-install --skip-git-init --pm npm
 cd UaePassBare
-# Exercise a host renderer newer than the SDK and Expo example's development pin.
+# Keep a bare host on the oldest supported React Native version while the demo tests 0.89.
 npm install "$scratch"/*.tgz react-native-webview@14.0.1 react-native-pdf@7.0.5 react-native-blob-util@1.2.0 react-native-safe-area-context@5.11.1 react-native-svg@15.16.2 --no-audit --no-fund
 cat > App.tsx <<'TSX'
 import React from 'react';

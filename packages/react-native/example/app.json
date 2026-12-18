@@ -16,7 +16,8 @@
         {
           "callbackScheme": "ae.example.uaepass.rndemo"
         }
-      ]
+      ],
+      "expo-sharing"
     ]
   }
 }
