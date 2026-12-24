@@ -92,7 +92,7 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
-          # Keep this cache separate from React Native's Gradle dependencies.
+          # Share this cache with the Flutter Android job in flutter.yml, separate from React Native's.
           cache-dependency-path: |
             .fvmrc
             packages/flutter/**/*.gradle
